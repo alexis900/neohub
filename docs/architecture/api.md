@@ -1,0 +1,47 @@
+# API
+
+REST versionada en `/v1`, OpenAPI generado desde el código y versionado en `docs/openapi.json`.
+Respuestas de error en `problem+json` (RFC 9457), paginación por cursor y ETag en catálogo.
+
+## Autenticación
+
+Solo cookie de sesión opaca (`__Host-neohub_session`). No se acepta `Authorization: Bearer` en el
+navegador ni se exponen tokens de NeoID al cliente.
+
+## Rutas
+
+| Grupo | Rutas | Permiso |
+|---|---|---|
+| Auth | `GET /v1/auth/login`, `GET /v1/auth/callback`, `GET /v1/auth/session`, `POST /v1/auth/logout` | — |
+| Resumen | `GET /v1/ecosystem/summary` | `neohub.app.read` |
+| Aplicaciones | `GET/POST /v1/applications`, `GET/PUT/DELETE /v1/applications/{id}` | `neohub.app.read` / `neohub.app.manage` |
+| Releases | `GET/POST /v1/applications/{id}/releases` | `neohub.app.read` / `neohub.app.manage` |
+| Instalaciones | `GET/POST /v1/installations`, `GET/PUT /v1/installations/{id}` | `neohub.app.read` / `neohub.app.manage` |
+| Catálogo | `GET /v1/catalog` | `neohub.app.read` |
+| Servicios | `GET/POST /v1/services`, `GET/PUT/DELETE /v1/services/{id}` | `neohub.service.read` / `neohub.service.manage` |
+| Instancias | `GET/POST /v1/instances`, `GET/PUT /v1/instances/{id}` | `neohub.service.read` / `neohub.service.manage` |
+| Salud | `GET /v1/health/summary`, `GET /v1/instances/{id}/health` | `neohub.health.read` |
+| Sondas | `GET/POST /v1/checks`, `POST /v1/checks/{id}/run` | `neohub.health.read` / `neohub.health.manage` |
+| Integraciones | `GET/POST /v1/integrations`, `GET/PUT /v1/integrations/{id}` | `neohub.integration.read` / `neohub.integration.manage` |
+| Secretos | `PUT /v1/integrations/{id}/secrets/{name}` | `neohub.integration.manage` |
+| Actividad | `GET /v1/activity` | `neohub.activity.read` |
+| Ajustes | `GET/PUT /v1/settings` | `neohub.settings.manage` |
+| Operación | `GET /healthz`, `GET /readyz`, `GET /metrics`, `GET /openapi.json` | — (metrics no público) |
+
+## Convenciones
+
+- **Ámbito:** `organization_id` sale de la sesión. No se acepta en cuerpo ni en query.
+- **Denegación:** 403 con `problem+json` y `required_permission`; 404 para recursos de otra
+  organización, sin revelar existencia.
+- **Paginación:** `?limit=&cursor=`; `limit` máximo 100.
+- **Concurrencia:** `If-Match`/`ETag` en recursos editables.
+- **Validación:** 422 con lista de campos; nunca se refleja el valor recibido.
+- **Límites:** cuerpo 1 MiB, timeout 15 s, `POST /v1/checks/{id}/run` limitado por objetivo.
+- **Auditoría:** toda mutación y toda denegación generan evento.
+
+## Fuera de la API
+
+- No hay endpoint de usuarios, organizaciones, roles ni permisos: se enlaza a NeoID.
+- No hay proxy hacia APIs de otras aplicaciones.
+- No hay subida de artefactos.
+- No hay webhooks de entrada en v1.
