@@ -1,0 +1,12 @@
+target/
+web/node_modules/
+web/dist/
+dist-catalog/
+deploy/secrets/
+.env
+!*.example
+neohub.toml
+*.pem
+*.key
+*.crt
+.DS_Store
