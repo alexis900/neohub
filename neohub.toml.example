@@ -1,0 +1,18 @@
+# Copy to neohub.toml (ignored) or mount it in the container.
+environment = "development"
+issuer = "http://localhost:8080"
+listen = "0.0.0.0:8080"
+
+[database]
+url = "postgres://neohub:neohub@localhost:5432/neohub"
+max_connections = 10
+
+[security]
+cookie_secure = false
+trusted_proxies = []
+
+[metrics]
+enabled = true
+
+# In production use at least 32 bytes from a secret manager.
+master_key = ""

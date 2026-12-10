@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: neohub
+          POSTGRES_PASSWORD: neohub
+          POSTGRES_DB: neohub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U neohub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEOHUB_DATABASE_URL: postgres://neohub:neohub@localhost:5432/neohub
+      NEOHUB_MASTER_KEY: 0123456789abcdef0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.90"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Prepare configuration
+        run: cp neohub.toml.example neohub.toml
+      - name: Migrate
+        run: cargo run -q -p neohub-server -- migrate
+      - name: Tests
+        run: cargo test --workspace --all-features
+      - name: Architecture
+        run: cargo run -q -p xtask -- check-arch
+      - name: Dependencies
+        uses: EmbarkStudios/cargo-deny-action@v2
+      - name: OpenAPI drift
+        run: |
+          cargo run -q -p neohub-server -- openapi > /tmp/openapi.json
+          diff -u docs/openapi.json /tmp/openapi.json

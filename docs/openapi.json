@@ -1,0 +1,53 @@
+{
+  "info": {
+    "description": "Neo ecosystem operations hub.",
+    "title": "NeoHub",
+    "version": "0.0.1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Alive"
+          }
+        },
+        "summary": "Liveness"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Prometheus text"
+          }
+        },
+        "summary": "Metrics"
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Contract"
+          }
+        },
+        "summary": "OpenAPI"
+      }
+    },
+    "/readyz": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Ready"
+          },
+          "503": {
+            "description": "Not ready"
+          }
+        },
+        "summary": "Readiness"
+      }
+    }
+  }
+}

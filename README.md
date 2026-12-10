@@ -4,8 +4,8 @@
 instancias, comprueba su disponibilidad y documenta los contratos de integración entre ellas. No
 es un proveedor de identidad, ni un framework visual, ni una biblioteca compartida.
 
-- **Estado:** planificación. No hay código, migraciones ni despliegue; el alcance está en
-  [Roadmap.md](Roadmap.md) y en [docs/scope.md](docs/scope.md).
+- **Estado:** `0.0.1` (H0 — Fundaciones). Workspace, configuración, migraciones, salud y auditoría
+  con cadena. El alcance completo está en [Roadmap.md](Roadmap.md) y [docs/scope.md](docs/scope.md).
 - **Dominio previsto:** `hub.home.arpa` (pendiente de confirmar frente a `hub.homelab.arpa`).
 - **Licencia:** Apache-2.0.
 
