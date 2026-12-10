@@ -1,0 +1,10 @@
+# Allowed internal dependencies between NeoHub crates.
+#
+# `cargo xtask check-arch` compares this file with each crate manifest and
+# fails on an undeclared edge. Keep it in sync with docs/architecture/modules.md.
+
+[modules]
+neohub-core = []
+neohub-audit = ["neohub-core"]
+neohub-api = ["neohub-core", "neohub-audit"]
+neohub-server = ["neohub-core", "neohub-api", "neohub-audit"]

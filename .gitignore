@@ -5,7 +5,7 @@ dist-catalog/
 deploy/secrets/
 .env
 !*.example
-neohub.toml
+/neohub.toml
 *.pem
 *.key
 *.crt
