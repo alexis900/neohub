@@ -341,6 +341,7 @@ fn read_environment() -> Result<std::collections::HashMap<String, String>, Confi
     let mut values: std::collections::HashMap<String, String> = std::env::vars().collect();
     let files: Vec<(String, String)> = values
         .iter()
+        .filter(|(key, path)| key.starts_with("NEOHUB_") && !path.is_empty())
         .filter_map(|(key, path)| {
             key.strip_suffix("_FILE")
                 .map(|base| (base.to_owned(), path.clone()))
