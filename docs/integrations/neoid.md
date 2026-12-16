@@ -36,6 +36,14 @@ Permisos (catálogo congelado antes del alta, porque NeoID no permite añadirlos
 Cada permiso se expone como scope OAuth con la misma clave. Los roles son de la organización
 `homelab`; no existen roles por aplicación.
 
+## Implementación
+
+NeoHub consume NeoSDK `0.2.0` (`neoid` + `session`): discovery, URL de autorización, canje,
+JWKS, validación de ID token, UserInfo, refresh, revocación, logout, `TokenCipher`,
+`SessionCookieConfig` y verificación de CSRF/`Origin` viven en el SDK. `neohub-identity` conserva
+las tablas `login_requests`/`hub_sessions`, la política de revalidación y la auditoría. La
+discovery se inicializa de forma perezosa para no acoplar el arranque del servidor a NeoID.
+
 ## Flujo
 
 1. `GET /v1/auth/login` genera `state`, `nonce` y `code_verifier` (cifrado en BD).

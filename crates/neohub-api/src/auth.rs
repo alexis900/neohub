@@ -115,29 +115,19 @@ pub async fn callback(
         serde_json::json!({"organization_id": result.principal.organization_id}),
     )
     .await;
+    let session_cookie = match identity.session_cookie_header(&result.session_token) {
+        Ok(cookie) => cookie,
+        Err(error) => return identity_error(error).into_response(),
+    };
+    let csrf_cookie = match identity.csrf_cookie_header(&result.csrf_token) {
+        Ok(cookie) => cookie,
+        Err(error) => return identity_error(error).into_response(),
+    };
     let mut response = Redirect::to(&result.return_to).into_response();
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_STORE));
-    append_cookie(
-        headers,
-        &cookie(
-            identity.session_cookie_name(),
-            &result.session_token,
-            true,
-            false,
-            identity.cookies_secure(),
-        ),
-    );
-    append_cookie(
-        headers,
-        &cookie(
-            identity.csrf_cookie_name(),
-            &result.csrf_token,
-            false,
-            false,
-            identity.cookies_secure(),
-        ),
-    );
+    append_cookie(headers, &session_cookie);
+    append_cookie(headers, &csrf_cookie);
     response
 }
 
@@ -225,22 +215,8 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Respon
     };
     let response_headers = response.headers_mut();
     response_headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_STORE));
-    append_cookie(
-        response_headers,
-        &clear_cookie(
-            identity.session_cookie_name(),
-            true,
-            identity.cookies_secure(),
-        ),
-    );
-    append_cookie(
-        response_headers,
-        &clear_cookie(
-            identity.csrf_cookie_name(),
-            false,
-            identity.cookies_secure(),
-        ),
-    );
+    append_cookie(response_headers, &identity.clear_session_cookie_header());
+    append_cookie(response_headers, &identity.clear_csrf_cookie_header());
     response
 }
 
@@ -354,29 +330,14 @@ fn identity_error(error: IdentityError) -> ApiError {
         IdentityError::InvalidState => ApiError::invalid_login_state(),
         IdentityError::InvalidIdentity => ApiError::authentication_failed(),
         IdentityError::ProviderUnavailable => ApiError::identity_unavailable(),
-        IdentityError::Config(_) | IdentityError::Crypto | IdentityError::Database(_) => {
+        IdentityError::Config(_)
+        | IdentityError::Crypto
+        | IdentityError::Internal
+        | IdentityError::Database(_) => {
             tracing::error!(%error, "identity operation failed");
             ApiError::internal()
         }
     }
-}
-
-fn cookie(name: &str, value: &str, http_only: bool, clear: bool, secure: bool) -> String {
-    let mut cookie = format!("{name}={value}; Path=/; SameSite=Lax");
-    if http_only {
-        cookie.push_str("; HttpOnly");
-    }
-    if clear {
-        cookie.push_str("; Max-Age=0");
-    }
-    if secure {
-        cookie.push_str("; Secure");
-    }
-    cookie
-}
-
-fn clear_cookie(name: &str, http_only: bool, secure: bool) -> String {
-    cookie(name, "", http_only, true, secure)
 }
 
 fn append_cookie(headers: &mut HeaderMap, value: &str) {

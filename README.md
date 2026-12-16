@@ -53,6 +53,7 @@ es un proveedor de identidad, ni un framework visual, ni una biblioteca comparti
 | Proyecto | Rol | Integración con NeoHub |
 |---|---|---|
 | NeoID | Identidad, organizaciones, roles y permisos | OIDC (code + PKCE) y permisos `neohub.*` |
+| NeoSDK | Biblioteca de integración compartida | Cliente OIDC/NeoID, cliente HTTP, CSRF/cookies y cifrado de tokens (`0.2.0`) |
 | NeoDNS | Gestión DNS del homelab | Enlaces y metadatos; `/healthz`, `/v1/system/info` |
 | NeoLists | Listas y tareas offline-first | `/healthz`, `/readyz`, `/v1/meta` |
 | NeoStore / NeoDock | Distribución de apps Android | Enlace de catálogo; no se replica |

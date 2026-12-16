@@ -49,6 +49,8 @@ jobs:
         run: cargo test --workspace --all-features -- --include-ignored
       - name: Architecture
         run: cargo run -q -p xtask -- check-arch
+      - name: File length
+        run: cargo run -q -p xtask -- check-lines
       - name: Dependencies
         uses: EmbarkStudios/cargo-deny-action@v2
       - name: OpenAPI drift

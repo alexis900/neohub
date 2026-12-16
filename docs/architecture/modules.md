@@ -6,7 +6,7 @@ Un solo binario con módulos que no se saltan su frontera. La allowlist se verif
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
 | `neohub-core` | Tipos base, errores, configuración, IDs, reloj, cifrado, cliente HTTP con política SSRF | — |
-| `neohub-identity` | RP OIDC, sesiones opacas, CSRF, refresh rotatorio, guard `neohub.*`, ámbito de organización | core |
+| `neohub-identity` | Orquestación de login, tablas `login_requests`/`hub_sessions`, revalidación, guard `neohub.*` y ámbito; OIDC, criptografía, cookies y CSRF delegados en NeoSDK | core, NeoSDK (`neoid` + `session`) |
 | `neohub-directory` | Aplicaciones, releases, entornos, instalaciones | core |
 | `neohub-services` | Servicios, instancias, capacidades | core |
 | `neohub-health` | Motor de sondas, programador, resultados y retención | core |
@@ -22,7 +22,8 @@ Un solo binario con módulos que no se saltan su frontera. La allowlist se verif
 2. `health` no conoce `directory`: recibe objetivos ya resueltos por `api`. Así el motor de sondas
    es testeable y la política SSRF queda aislada.
 3. `identity` no conoce datos de negocio: emite un principal (subject, organización, permisos,
-   `aal`) que el resto consume.
+   `aal`) que el resto consume. No reimplementa OIDC, JWKS, cifrado de tokens, cookies ni CSRF:
+   esas primitivas vienen de NeoSDK (`neosdk::neoid` y `neosdk::session`).
 4. `api` es el único que compone módulos; ningún módulo de dominio llama a otro por HTTP.
 5. `server` es el único que lee configuración y arranca jobs.
 6. Una arista nueva exige actualizar este documento y la allowlist; `check-arch` falla si no.

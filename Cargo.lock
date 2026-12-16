@@ -1041,16 +1041,9 @@ dependencies = [
 name = "neohub-identity"
 version = "0.0.1"
 dependencies = [
- "aes-gcm",
- "base64 0.22.1",
- "hkdf",
- "jsonwebtoken",
  "neohub-core",
- "rand 0.8.8",
- "reqwest",
+ "neosdk",
  "serde",
- "serde_json",
- "sha2",
  "sqlx",
  "thiserror",
  "tokio",
@@ -1074,6 +1067,79 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "neosdk"
+version = "0.2.0"
+dependencies = [
+ "neosdk-core",
+ "neosdk-http",
+ "neosdk-neoid",
+ "neosdk-oidc",
+ "neosdk-session",
+]
+
+[[package]]
+name = "neosdk-core"
+version = "0.2.0"
+dependencies = [
+ "aes-gcm",
+ "base64 0.22.1",
+ "hkdf",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+ "url",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "neosdk-http"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "neosdk-core",
+ "rand 0.8.8",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "neosdk-neoid"
+version = "0.2.0"
+dependencies = [
+ "neosdk-core",
+ "neosdk-oidc",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "neosdk-oidc"
+version = "0.2.0"
+dependencies = [
+ "jsonwebtoken",
+ "neosdk-core",
+ "neosdk-http",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "neosdk-session"
+version = "0.2.0"
+dependencies = [
+ "neosdk-core",
 ]
 
 [[package]]

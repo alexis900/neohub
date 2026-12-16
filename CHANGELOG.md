@@ -5,6 +5,18 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+### Changed
+
+- `neohub-identity` delega OIDC/OAuth 2.0, JWKS, validación de ID token, UserInfo, refresh,
+  revocación, logout, cifrado de tokens, cookies `__Host-`, CSRF de doble envío y comprobación de
+  `Origin` en NeoSDK `0.2.0` (`neoid` + `session`). Se eliminan de NeoHub las copias propias de
+  `reqwest`/`jsonwebtoken`, criptografía AES-GCM/HKDF y construcción de cookies; NeoHub conserva
+  sus tablas `login_requests`/`hub_sessions`, revalidación, ámbito y auditoría.
+- La discovery de NeoID se inicializa de forma perezosa (`OnceCell` compartida) para que el
+  servidor no dependa de NeoID al arrancar.
+- Los tests de integración de identidad se dividen en `tests/auth/{flow,faults,guards}` y
+  `tests/auth/support/{mock,harness}` para mantener cada fichero dentro del límite de 600 líneas.
+
 ### Added
 
 - Crate `neohub-identity`: RP OIDC confidencial con PKCE S256, `state` y `nonce` de un solo uso,

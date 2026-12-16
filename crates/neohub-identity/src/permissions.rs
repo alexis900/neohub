@@ -59,6 +59,22 @@ pub struct Principal {
     pub auth_time: i64,
 }
 
+/// Maps a NeoSDK NeoID identity into NeoHub's principal snapshot.
+pub(crate) fn principal_from_identity(
+    identity: &neosdk::neoid::NeoIdIdentity,
+    auth_time: i64,
+) -> Principal {
+    Principal {
+        subject: identity.subject.as_str().to_owned(),
+        organization_id: identity.organization.id.to_string(),
+        organization_slug: identity.organization.slug.clone(),
+        permissions: identity.permissions.iter().map(str::to_owned).collect(),
+        aal: identity.assurance.aal,
+        amr: identity.assurance.amr.clone(),
+        auth_time,
+    }
+}
+
 impl Principal {
     /// Checks whether the principal carries the exact permission.
     #[must_use]
