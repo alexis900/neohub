@@ -7,6 +7,12 @@ listen = "0.0.0.0:8080"
 url = "postgres://neohub:neohub@localhost:5432/neohub"
 max_connections = 10
 
+[neoid]
+issuer = "http://localhost:4173"
+client_id = "neohub"
+client_secret = ""
+organization = "homelab"
+
 [security]
 cookie_secure = false
 trusted_proxies = []

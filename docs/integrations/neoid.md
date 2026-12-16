@@ -46,7 +46,12 @@ Cada permiso se expone como scope OAuth con la misma clave. Los roles son de la 
 4. Callback: se valida `state`, se canjea el código con `client_secret_basic` y se valida el ID
    token (RS256, `iss`, `aud`, `nonce`).
 5. NeoHub crea su sesión opaca y guarda los tokens cifrados. El navegador solo recibe la cookie.
-6. Revalidación periódica con UserInfo (`sub`, `org`, `org_id`, `permissions`, `aal`, `amr`).
+6. Revalidación periódica con UserInfo (`sub`, `org`, `org_id`, `permissions`); `aal`, `amr`,
+   `auth_time` y `sid` se toman del ID token validado. Un cambio de `sub`, `org` u `org_id`
+   revoca la sesión local.
+7. El refresh se rota en cada uso; si NeoID lo rechaza o reutiliza, la sesión local se revoca.
+8. El logout revoca el refresh en NeoID, invalida la sesión local y redirige a
+   `end_session_endpoint` con `id_token_hint` y `post_logout_redirect_uri`.
 
 ## Claims utilizados
 
@@ -58,6 +63,7 @@ Cada permiso se expone como scope OAuth con la misma clave. Los roles son de la 
 | `aal`, `acr`, `auth_time` | Step-up de operaciones sensibles |
 | `sid` | Correlación con la sesión del OP |
 | `name`, `email` (ID token/UserInfo) | Menú de cuenta; el access token no los lleva |
+| `aal`, `amr`, `auth_time`, `sid` (ID token) | Step-up, trazabilidad y revocación local |
 
 ## Validación
 
@@ -86,7 +92,7 @@ Cada permiso se expone como scope OAuth con la misma clave. Los roles son de la 
 | G2 | `permissions` excluye permisos de plataforma (ADR-0009) | No hay operador global en el token | Scope `neoid.platform` + claim opt-in |
 | G3 | `max_age` no se parsea y `prompt` solo admite `consent\|none` (`authorize.rs`) | No se puede forzar reautenticación | Soportar `max_age`/`acr_values` |
 | G4 | Sin `client_credentials` ni introspección | Sin llamadas máquina-a-máquina | Solo con caso de uso y ADR |
-| G5 | Sin ciclo de vida de clientes (rotar secreto, redirects, TTL, disable) | Rotación manual por SQL | API de clientes |
+| G5 | Sin ciclo de vida de clientes (rotar secreto, redirects, TTL, disable) | Rotación manual con cliente nuevo y deshabilitación por SQL ([runbook](../deploy/neoid-runbook.md)) | API de clientes (NeoID #205) |
 | G6 | `permissions` se rellena solo si se piden los scopes de permiso (`token.rs:305-310`) | `neoid.permissions` no basta | Alinear código y ADR-0009 |
 | G7 | Sin metadatos de aplicación (URL, icono, versión) | Correcto: los posee NeoHub | Ninguna; frontera deliberada |
 

@@ -48,6 +48,67 @@
         },
         "summary": "Readiness"
       }
+    },
+    "/v1/auth/callback": {
+      "get": {
+        "responses": {
+          "303": {
+            "description": "Session established"
+          },
+          "400": {
+            "description": "Invalid state"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "summary": "Complete OIDC callback and create an opaque session"
+      }
+    },
+    "/v1/auth/login": {
+      "get": {
+        "responses": {
+          "303": {
+            "description": "Redirect to NeoID authorization endpoint"
+          }
+        },
+        "summary": "Start OIDC login with PKCE, state and nonce"
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "303": {
+            "description": "Redirect to NeoID end session endpoint"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "CSRF or origin check failed"
+          }
+        },
+        "summary": "Revoke tokens, close session and start RP-initiated logout"
+      }
+    },
+    "/v1/auth/session": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Session view without OIDC tokens"
+          },
+          "401": {
+            "description": "Not authenticated"
+          }
+        },
+        "summary": "Current session and CSRF token"
+      }
     }
   }
 }

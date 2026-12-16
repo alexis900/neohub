@@ -5,8 +5,20 @@ Respuestas de error en `problem+json` (RFC 9457), paginación por cursor y ETag 
 
 ## Autenticación
 
-Solo cookie de sesión opaca (`__Host-neohub_session`). No se acepta `Authorization: Bearer` en el
-navegador ni se exponen tokens de NeoID al cliente.
+Solo cookie de sesión opaca (`__Host-neohub_session` en producción). No se acepta
+`Authorization: Bearer` en el navegador ni se exponen tokens de NeoID al cliente.
+
+- `GET /v1/auth/login` inicia el flujo OIDC con PKCE, `state`, `nonce` y `return_to` interno.
+- `GET /v1/auth/callback` valida el ID token, consulta UserInfo y crea la sesión opaca y la
+  cookie CSRF de doble envío.
+- `GET /v1/auth/session` devuelve los datos de cuenta, organización, permisos y el token CSRF;
+  nunca devuelve tokens OIDC.
+- `POST /v1/auth/logout` exige `Origin` y `X-CSRF-Token`, revoca el refresh en NeoID, invalida
+  la sesión local y redirige al `end_session_endpoint`.
+- En mutaciones se exige `Origin` exacto y doble envío (`cookie` + `X-CSRF-Token`).
+- Errores: 401 `urn:neohub:unauthenticated` o `urn:neohub:session-expired`; 403
+  `urn:neohub:csrf` o `urn:neohub:forbidden` con `required_permission`; 503
+  `urn:neohub:identity-unavailable` si NeoID no responde.
 
 ## Rutas
 
@@ -31,6 +43,8 @@ navegador ni se exponen tokens de NeoID al cliente.
 ## Convenciones
 
 - **Ámbito:** `organization_id` sale de la sesión. No se acepta en cuerpo ni en query.
+- **Guard:** toda ruta protegida pasa por `with_permission(state, permiso, router)`; una ruta sin
+  guard no recibe `CurrentPrincipal` y falla cerrada.
 - **Denegación:** 403 con `problem+json` y `required_permission`; 404 para recursos de otra
   organización, sin revelar existencia.
 - **Paginación:** `?limit=&cursor=`; `limit` máximo 100.

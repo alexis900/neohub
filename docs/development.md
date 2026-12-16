@@ -30,8 +30,11 @@ Los tests de base de datos requieren una instancia migrada:
 
 ```bash
 TEST_DATABASE_URL=postgres://neohub:neohub@localhost:5432/neohub \
-  cargo test -p neohub-directory -p neohub-health -p neohub-api -- --ignored
+  cargo test -p neohub-api --test auth -- --ignored
 ```
+
+En CI se ejecutan también con `cargo test --workspace --all-features -- --include-ignored`
+después de aplicar las migraciones.
 
 ## Consola
 

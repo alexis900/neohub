@@ -64,14 +64,19 @@ integration_secrets     id, integration_id, name, ciphertext, nonce, key_version
 ## Identidad y sesión
 
 ```text
-hub_sessions            id, token_hash, subject, organization_id, organization_slug,
-                        permissions text[], aal, amr text[], access_token_enc,
-                        refresh_token_enc, id_token_enc, issued_at, revalidated_at,
+hub_sessions            id, token_hash, csrf_hash, subject, organization_id, organization_slug,
+                        permissions text[], aal, amr text[], auth_time, nonce, sid,
+                        display_name, email, access_token_enc, refresh_token_enc,
+                        id_token_enc, issued_at, revalidated_at, access_expires_at,
                         idle_expires_at, expires_at, revoked_at
 login_requests          id, state, nonce, pkce_verifier_enc, return_to, expires_at
 ```
 
-Los tokens de NeoID nunca se envían al navegador: viven cifrados en la fila de sesión.
+- `token_hash` y `csrf_hash` son SHA-256; el navegador solo lleva el token opaco y el token
+  CSRF de doble envío.
+- `pkce_verifier_enc` y los tres campos `*_token_enc` se cifran con AES-256-GCM, HKDF-SHA-256 y
+  el UUID de la fila como AAD.
+- Los tokens de NeoID nunca se envían al navegador: viven cifrados en la fila de sesión.
 
 ## Auditoría y configuración
 

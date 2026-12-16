@@ -6,5 +6,6 @@
 [modules]
 neohub-core = []
 neohub-audit = ["neohub-core"]
-neohub-api = ["neohub-core", "neohub-audit"]
-neohub-server = ["neohub-core", "neohub-api", "neohub-audit"]
+neohub-identity = ["neohub-core"]
+neohub-api = ["neohub-core", "neohub-audit", "neohub-identity"]
+neohub-server = ["neohub-core", "neohub-api", "neohub-audit", "neohub-identity"]

@@ -6,7 +6,7 @@ Un solo binario con módulos que no se saltan su frontera. La allowlist se verif
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
 | `neohub-core` | Tipos base, errores, configuración, IDs, reloj, cifrado, cliente HTTP con política SSRF | — |
-| `neohub-identity` | RP OIDC, sesiones, CSRF, guard `neohub.*`, ámbito de organización | core |
+| `neohub-identity` | RP OIDC, sesiones opacas, CSRF, refresh rotatorio, guard `neohub.*`, ámbito de organización | core |
 | `neohub-directory` | Aplicaciones, releases, entornos, instalaciones | core |
 | `neohub-services` | Servicios, instancias, capacidades | core |
 | `neohub-health` | Motor de sondas, programador, resultados y retención | core |

@@ -5,6 +5,26 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+### Added
+
+- Crate `neohub-identity`: RP OIDC confidencial con PKCE S256, `state` y `nonce` de un solo uso,
+  JWKS con caché y refresco ante `kid` desconocido, validación RS256/`iss`/`aud`/`exp`/`iat` y
+  revalidación contra UserInfo.
+- Sesiones opacas de 256 bits con hash SHA-256 en `hub_sessions`, tokens de NeoID cifrados con
+  AES-256-GCM/HKDF y AAD por fila, cookie `__Host-` `HttpOnly` `Secure` `SameSite=Lax` en
+  producción, idle de 30 minutos, duración absoluta de 12 horas y CSRF de doble envío + `Origin`
+  estricto.
+- Rutas `GET /v1/auth/login`, `GET /v1/auth/callback`, `GET /v1/auth/session` y
+  `POST /v1/auth/logout` con logout RP-initiated y revocación del refresh token en NeoID.
+- Rotación de refresh tokens en cada uso; fallo o rechazo revoca la sesión local.
+- Guard `neohub.*` por ruta con el ámbito de organización tomado solo de la sesión, denegación
+  `problem+json` con `required_permission`, `CurrentPrincipal` fail-closed y auditoría de login,
+  logout y denegaciones.
+- Configuración `[neoid]` con overrides `NEOHUB_NEOID_*` y `_FILE`; migración `0002_identity.sql`.
+- Tests de integración contra un NeoID simulado para flujo completo, fallos de ID token, JWKS,
+  revocación, refresco, cookies seguras, matriz rol × permiso y denegación cross-org.
+- Runbook de registro y rotación del secreto en `docs/deploy/neoid-runbook.md`.
+
 ## [0.0.1] - 2026-12-10
 
 ### Added

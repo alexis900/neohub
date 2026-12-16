@@ -28,6 +28,7 @@ jobs:
           --health-retries 10
     env:
       NEOHUB_DATABASE_URL: postgres://neohub:neohub@localhost:5432/neohub
+      TEST_DATABASE_URL: postgres://neohub:neohub@localhost:5432/neohub
       NEOHUB_MASTER_KEY: 0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +46,7 @@ jobs:
       - name: Migrate
         run: cargo run -q -p neohub-server -- migrate
       - name: Tests
-        run: cargo test --workspace --all-features
+        run: cargo test --workspace --all-features -- --include-ignored
       - name: Architecture
         run: cargo run -q -p xtask -- check-arch
       - name: Dependencies
