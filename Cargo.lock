@@ -1004,6 +1004,7 @@ dependencies = [
  "jsonwebtoken",
  "neohub-audit",
  "neohub-core",
+ "neohub-directory",
  "neohub-identity",
  "serde",
  "serde_json",
@@ -1035,6 +1036,20 @@ dependencies = [
  "serde",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "neohub-directory"
+version = "0.0.1"
+dependencies = [
+ "neohub-core",
+ "serde",
+ "sqlx",
+ "thiserror",
+ "time",
+ "tokio",
+ "url",
+ "uuid",
 ]
 
 [[package]]
@@ -1072,6 +1087,7 @@ dependencies = [
 [[package]]
 name = "neosdk"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "neosdk-core",
  "neosdk-http",
@@ -1083,6 +1099,7 @@ dependencies = [
 [[package]]
 name = "neosdk-core"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -1101,6 +1118,7 @@ dependencies = [
 [[package]]
 name = "neosdk-http"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "base64 0.22.1",
  "neosdk-core",
@@ -1116,6 +1134,7 @@ dependencies = [
 [[package]]
 name = "neosdk-neoid"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "neosdk-core",
  "neosdk-oidc",
@@ -1126,6 +1145,7 @@ dependencies = [
 [[package]]
 name = "neosdk-oidc"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "jsonwebtoken",
  "neosdk-core",
@@ -1138,6 +1158,7 @@ dependencies = [
 [[package]]
 name = "neosdk-session"
 version = "0.2.0"
+source = "git+https://github.com/alexis900/NeoSDK.git?rev=3b61dad44e8cbef1d5df380ff6a236c569a21831#3b61dad44e8cbef1d5df380ff6a236c569a21831"
 dependencies = [
  "neosdk-core",
 ]

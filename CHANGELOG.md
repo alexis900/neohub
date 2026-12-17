@@ -5,19 +5,33 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
-### Changed
-
-- `neohub-identity` delega OIDC/OAuth 2.0, JWKS, validación de ID token, UserInfo, refresh,
-  revocación, logout, cifrado de tokens, cookies `__Host-`, CSRF de doble envío y comprobación de
-  `Origin` en NeoSDK `0.2.0` (`neoid` + `session`). Se eliminan de NeoHub las copias propias de
-  `reqwest`/`jsonwebtoken`, criptografía AES-GCM/HKDF y construcción de cookies; NeoHub conserva
-  sus tablas `login_requests`/`hub_sessions`, revalidación, ámbito y auditoría.
-- La discovery de NeoID se inicializa de forma perezosa (`OnceCell` compartida) para que el
-  servidor no dependa de NeoID al arrancar.
-- Los tests de integración de identidad se dividen en `tests/auth/{flow,faults,guards}` y
-  `tests/auth/support/{mock,harness}` para mantener cada fichero dentro del límite de 600 líneas.
-
 ### Added
+
+- Crate `neohub-directory` con el modelo y la persistencia de aplicaciones, releases, entornos e
+  instalaciones, validación de URLs/etiquetas/estado y slug inmutable y reservado.
+- Migración `0003_directory.sql` con triggers de revisión y de inmutabilidad de `slug`, unicidad
+  global de `slug` y clave de entorno, semilla `homelab`/`laboratory`, cascada de releases y
+  `ON DELETE RESTRICT` en instalaciones.
+- Estado `installed` derivado de instalaciones activas (nunca persistido); retirar la última
+  instalación activa devuelve la aplicación a su estado almacenado.
+- CRUD de aplicaciones y releases con `neohub.app.read`/`neohub.app.manage`, paginación por cursor,
+  búsqueda y filtros por estado y etiqueta, `ETag`/`If-Match` obligatorio (428/412), 409 en
+  conflictos, 422 con errores por campo y auditoría de cada mutación.
+- CRUD de entornos y de instalaciones por entorno con `environment` o `environment_id`, filtros,
+  cursor y auditoría; el borrado de una aplicación con instalaciones exige step-up fresco y
+  devuelve 409 para no perder referencias.
+- OpenAPI ampliado en `crates/neohub-api/src/openapi.rs` con todas las rutas y códigos de respuesta
+  del registro; `docs/openapi.json` regenerado.
+- Consola mínima en `web/` sobre NeoUI `v0.2.3` (submódulo fijado al tag): listado con búsqueda,
+  estado, etiquetas y paginación; detalle con releases, entornos e instalaciones; enlaces externos
+  a la consola de NeoID y a documentación; i18n es/en y estilos responsivos.
+- Tests de invariantes contra PostgreSQL real en `crates/neohub-directory/tests/invariants.rs`
+  (concurrencia de slug, inmutabilidad por servicio y trigger, estado derivado, referencias y
+  borrado con dependencias) y tests de API de permisos, cross-org, ETag, step-up, filtros y
+  auditoría.
+- Tests web con renderizado SSR de Vite, comprobación de catálogos es/en, teclado, formularios sin
+  primitivas de identidad y axe sin violaciones críticas ni serias.
+- Job `web` en CI con Node 24, pnpm 11.25.0, tests y build de producción con `VITE_BASE=/app/`.
 
 - Crate `neohub-identity`: RP OIDC confidencial con PKCE S256, `state` y `nonce` de un solo uso,
   JWKS con caché y refresco ante `kid` desconocido, validación RS256/`iss`/`aud`/`exp`/`iat` y
@@ -36,6 +50,23 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 - Tests de integración contra un NeoID simulado para flujo completo, fallos de ID token, JWKS,
   revocación, refresco, cookies seguras, matriz rol × permiso y denegación cross-org.
 - Runbook de registro y rotación del secreto en `docs/deploy/neoid-runbook.md`.
+
+### Changed
+
+- `neosdk` se consume desde el repositorio público fijado por revisión en lugar de una ruta local,
+  para que CI y la imagen Docker resuelvan la dependencia compartida sin chequeos externos.
+- `openapi_document` vive en `crates/neohub-api/src/openapi.rs` para mantener el límite de 600
+  líneas por fichero Rust.
+- `neohub-identity` delega OIDC/OAuth 2.0, JWKS, validación de ID token, UserInfo, refresh,
+  revocación, logout, cifrado de tokens, cookies `__Host-`, CSRF de doble envío y comprobación de
+  `Origin` en NeoSDK `0.2.0` (`neoid` + `session`). Se eliminan de NeoHub las copias propias de
+  `reqwest`/`jsonwebtoken`, criptografía AES-GCM/HKDF y construcción de cookies; NeoHub conserva
+  sus tablas `login_requests`/`hub_sessions`, revalidación, ámbito y auditoría.
+- La discovery de NeoID se inicializa de forma perezosa (`OnceCell` compartida) para que el
+  servidor no dependa de NeoID al arrancar.
+- Los tests de integración de identidad se dividen en `tests/auth/{flow,faults,guards}` y
+  `tests/auth/support/{mock,harness}` para mantener cada fichero dentro del límite de 600 líneas.
+
 
 ## [0.0.1] - 2026-12-10
 

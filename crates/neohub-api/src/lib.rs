@@ -1,6 +1,8 @@
 //! HTTP surface: health, readiness, metrics, authentication and problem+json.
 
 mod auth;
+mod directory;
+mod openapi;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -13,11 +15,13 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use neohub_directory::FieldError;
 use neohub_identity::{IdentityService, Principal};
 use serde::Serialize;
 use sqlx::PgPool;
 
 pub use auth::with_permission;
+pub use openapi::openapi_document;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
@@ -122,6 +126,8 @@ pub struct Problem {
     instance: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     required_permission: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    errors: Vec<FieldError>,
 }
 
 /// API error that renders as `application/problem+json`.
@@ -132,6 +138,7 @@ pub struct ApiError {
     title: &'static str,
     detail: Option<&'static str>,
     required_permission: Option<&'static str>,
+    errors: Vec<FieldError>,
 }
 
 impl ApiError {
@@ -144,6 +151,7 @@ impl ApiError {
             title: "Not found",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -156,6 +164,7 @@ impl ApiError {
             title: "Authentication required",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -168,6 +177,7 @@ impl ApiError {
             title: "Session expired",
             detail: Some("Sign in again to continue."),
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -180,6 +190,7 @@ impl ApiError {
             title: "Authentication failed",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -192,6 +203,7 @@ impl ApiError {
             title: "Invalid login state",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -204,6 +216,7 @@ impl ApiError {
             title: "Request verification failed",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -216,6 +229,7 @@ impl ApiError {
             title: "Forbidden",
             detail: None,
             required_permission: Some(required_permission),
+            errors: Vec::new(),
         }
     }
 
@@ -228,6 +242,72 @@ impl ApiError {
             title: "Identity provider unavailable",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Request payload failed field validation.
+    #[must_use]
+    pub fn validation(errors: Vec<FieldError>) -> Self {
+        Self {
+            status: StatusCode::UNPROCESSABLE_ENTITY,
+            kind: "urn:neohub:validation",
+            title: "Invalid request",
+            detail: Some("Some fields are invalid."),
+            required_permission: None,
+            errors,
+        }
+    }
+
+    /// Conflict with existing state or dependencies.
+    #[must_use]
+    pub const fn conflict(detail: &'static str) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            kind: "urn:neohub:conflict",
+            title: "Conflict",
+            detail: Some(detail),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Optimistic concurrency precondition failed.
+    #[must_use]
+    pub const fn precondition_failed() -> Self {
+        Self {
+            status: StatusCode::PRECONDITION_FAILED,
+            kind: "urn:neohub:precondition-failed",
+            title: "Precondition failed",
+            detail: Some("If-Match does not match the current ETag."),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Required `If-Match` header is missing.
+    #[must_use]
+    pub const fn precondition_required() -> Self {
+        Self {
+            status: StatusCode::PRECONDITION_REQUIRED,
+            kind: "urn:neohub:precondition-required",
+            title: "Precondition required",
+            detail: Some("If-Match header is required."),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Sensitive operation requires fresh step-up authentication.
+    #[must_use]
+    pub const fn step_up_required() -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            kind: "urn:neohub:step-up-required",
+            title: "Step-up required",
+            detail: Some("Reauthenticate with aal 2 to perform this operation."),
+            required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -240,6 +320,7 @@ impl ApiError {
             title: "Service unavailable",
             detail: Some("The database is not ready."),
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -252,6 +333,7 @@ impl ApiError {
             title: "Internal error",
             detail: None,
             required_permission: None,
+            errors: Vec::new(),
         }
     }
 }
@@ -265,6 +347,7 @@ impl IntoResponse for ApiError {
             detail: self.detail,
             instance: None,
             required_permission: self.required_permission,
+            errors: self.errors,
         };
         let mut response = (self.status, Json(problem)).into_response();
         response.headers_mut().insert(
@@ -286,6 +369,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/auth/callback", get(auth::callback))
         .route("/v1/auth/session", get(auth::session))
         .route("/v1/auth/logout", post(auth::logout))
+        .merge(directory::routes(&state))
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -343,29 +427,6 @@ async fn openapi() -> Json<serde_json::Value> {
 
 async fn not_found() -> ApiError {
     ApiError::not_found()
-}
-
-/// OpenAPI document served at `/openapi.json`.
-#[must_use]
-pub fn openapi_document() -> serde_json::Value {
-    serde_json::json!({
-        "openapi": "3.1.0",
-        "info": {
-            "title": "NeoHub",
-            "version": env!("CARGO_PKG_VERSION"),
-            "description": "Neo ecosystem operations hub."
-        },
-        "paths": {
-            "/healthz": {"get": {"summary": "Liveness", "responses": {"200": {"description": "Alive"}}}},
-            "/readyz": {"get": {"summary": "Readiness", "responses": {"200": {"description": "Ready"}, "503": {"description": "Not ready"}}}},
-            "/metrics": {"get": {"summary": "Metrics", "responses": {"200": {"description": "Prometheus text"}}}},
-            "/openapi.json": {"get": {"summary": "OpenAPI", "responses": {"200": {"description": "Contract"}}}},
-            "/v1/auth/login": {"get": {"summary": "Start OIDC login with PKCE, state and nonce", "responses": {"303": {"description": "Redirect to NeoID authorization endpoint"}}}},
-            "/v1/auth/callback": {"get": {"summary": "Complete OIDC callback and create an opaque session", "responses": {"303": {"description": "Session established"}, "400": {"description": "Invalid state"}, "401": {"description": "Authentication failed"}, "403": {"description": "Access denied"}}}},
-            "/v1/auth/session": {"get": {"summary": "Current session and CSRF token", "responses": {"200": {"description": "Session view without OIDC tokens"}, "401": {"description": "Not authenticated"}}}},
-            "/v1/auth/logout": {"post": {"summary": "Revoke tokens, close session and start RP-initiated logout", "responses": {"204": {"description": "Signed out"}, "303": {"description": "Redirect to NeoID end session endpoint"}, "401": {"description": "Not authenticated"}, "403": {"description": "CSRF or origin check failed"}}}}
-        }
-    })
 }
 
 async fn request_id(mut request: axum::extract::Request, next: Next) -> Response {
@@ -445,6 +506,7 @@ async fn problem_responses(request: axum::extract::Request, next: Next) -> Respo
         detail: None,
         instance: None,
         required_permission: None,
+        errors: Vec::new(),
     };
     let body = serde_json::to_vec(&problem).unwrap_or_default();
     let headers = response.headers_mut();

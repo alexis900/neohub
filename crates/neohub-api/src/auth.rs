@@ -235,7 +235,7 @@ pub fn with_permission(
     ))
 }
 
-async fn permission_guard(
+pub(crate) async fn permission_guard(
     State((state, permission)): State<(AppState, &'static str)>,
     mut request: Request,
     next: Next,
