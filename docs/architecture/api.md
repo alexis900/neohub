@@ -14,7 +14,8 @@ Solo cookie de sesión opaca (`__Host-neohub_session` en producción). No se ace
 - `GET /v1/auth/session` devuelve los datos de cuenta, organización, permisos y el token CSRF;
   nunca devuelve tokens OIDC.
 - `POST /v1/auth/logout` exige `Origin` y `X-CSRF-Token`, revoca el refresh en NeoID, invalida
-  la sesión local y redirige al `end_session_endpoint`.
+  la sesión local y redirige al `end_session_endpoint`; si el cliente pide `application/json`,
+  responde `200` con `{"logout_url": "..."}` (o `null`) para que la SPA navegue al logout.
 - En mutaciones se exige `Origin` exacto y doble envío (`cookie` + `X-CSRF-Token`).
 - Errores: 401 `urn:neohub:unauthenticated` o `urn:neohub:session-expired`; 403
   `urn:neohub:csrf` o `urn:neohub:forbidden` con `required_permission`; 503

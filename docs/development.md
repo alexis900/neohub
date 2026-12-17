@@ -55,6 +55,12 @@ Vite, comprobaciones de teclado y axe. La consola persiste en `localStorage` el 
 (`neohub.locale`) y el tema (`neohub.theme`: claro, oscuro o sistema); el tema se aplica con
 `data-theme` en `<html>` mediante `ThemeProvider` y `ThemeToggle` de NeoUI.
 
+La cabecera usa `AccountMenu` de NeoUI con el nombre y correo de la sesión, acceso a `Mi cuenta`
+(`#/account`), enlace a la consola de NeoID y cierre de sesión RP-initiated. `Mi cuenta` compone
+`ProfileSummary` con identidad, organización, permisos y el aviso de que la contraseña, el MFA y
+el perfil se gestionan en NeoID; el cierre de sesión pide a `POST /v1/auth/logout` la respuesta
+JSON para navegar a `logout_url`.
+
 ## Validación del contrato NeoServer
 
 El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de

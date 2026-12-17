@@ -71,6 +71,12 @@ export const httpClient: ApiClient = {
   getSession() {
     return json<Session>('/v1/auth/session');
   },
+  async logout() {
+    const body = await json<{ logout_url: string | null }>('/v1/auth/logout', {
+      method: 'POST',
+    });
+    return body.logout_url;
+  },
   listApplications(filters) {
     return json<Page<Application>>(`/v1/applications${queryString(filters)}`);
   },

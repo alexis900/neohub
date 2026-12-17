@@ -59,7 +59,8 @@ discovery se inicializa de forma perezosa para no acoplar el arranque del servid
    revoca la sesión local.
 7. El refresh se rota en cada uso; si NeoID lo rechaza o reutiliza, la sesión local se revoca.
 8. El logout revoca el refresh en NeoID, invalida la sesión local y redirige a
-   `end_session_endpoint` con `id_token_hint` y `post_logout_redirect_uri`.
+   `end_session_endpoint` con `id_token_hint` y `post_logout_redirect_uri`. La consola solicita
+   la respuesta JSON (`logout_url`) y navega a esa URL tras limpiar la sesión.
 
 ## Claims utilizados
 
