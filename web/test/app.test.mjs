@@ -15,6 +15,7 @@ let ApplicationsPage;
 let ApplicationsTable;
 let ApplicationDetailView;
 let App;
+let LoginScreen;
 let applicationIdFromHash;
 let mockClient;
 let es;
@@ -58,7 +59,9 @@ before(async () => {
     './src/applications/List.tsx',
   ));
   ({ ApplicationDetailView } = await server.ssrLoadModule('./src/applications/Detail.tsx'));
-  ({ App, applicationIdFromHash } = await server.ssrLoadModule('./src/App.tsx'));
+  ({ App } = await server.ssrLoadModule('./src/App.tsx'));
+  ({ LoginScreen } = await server.ssrLoadModule('./src/auth/LoginScreen.tsx'));
+  ({ applicationIdFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
   ({ mockClient } = await server.ssrLoadModule('./src/api/mock.ts'));
   ({ es } = await server.ssrLoadModule('./src/locales/es.ts'));
   ({ en } = await server.ssrLoadModule('./src/locales/en.ts'));
@@ -278,8 +281,31 @@ describe('app routing and shell', () => {
 
   it('renders the session loading state', () => {
     const markup = render(React.createElement(App, { client: mockClient }));
-    assert.match(markup, /NeoHub/);
+    assert.match(markup, /neo-auth-layout/);
     assert.match(markup, /Comprobando sesión/);
+  });
+
+  it('renders the delegated sign-in screen with shared layout and translated copy', () => {
+    const markup = render(
+      React.createElement(LoginScreen, { locale: 'es', onLocale: () => {} }),
+    );
+    assert.match(markup, /<main id="neo-main" class="neo-auth-layout"/);
+    assert.match(markup, /neo-auth-layout__card/);
+    assert.match(markup, /NeoHub/);
+    assert.match(markup, /Inicia sesión con NeoID/);
+    assert.match(markup, /NeoHub delega la autenticación y los permisos en NeoID/);
+    assert.match(markup, /Iniciar sesión con NeoID/);
+    assert.match(markup, /neo-sign-in-button/);
+    assert.match(markup, /Necesitas un rol de NeoHub en la organización homelab/);
+    assert.match(markup, /aria-pressed="true"/);
+
+    const english = render(
+      React.createElement(LoginScreen, { locale: 'en', onLocale: () => {} }),
+      'en',
+    );
+    assert.match(english, /Sign in with NeoID/);
+    assert.match(english, /NeoHub delegates authentication and permissions to NeoID/);
+    assert.match(english, /You need a NeoHub role/);
   });
 });
 

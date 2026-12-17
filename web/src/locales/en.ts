@@ -1,6 +1,9 @@
 export const en: Record<string, string> = {
   "app.name": "NeoHub",
   "app.tagline": "Neo ecosystem application registry",
+  "login.title": "Sign in with NeoID",
+  "login.body": "NeoHub delegates authentication and permissions to NeoID. It only keeps a local session with the granted permissions.",
+  "login.hint": "You need a NeoHub role in the homelab organization.",
   "app.skip-link": "Skip to main content",
   "app.language": "Language",
   "app.language.es": "Español",

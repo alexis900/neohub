@@ -45,9 +45,9 @@ body {
   gap: var(--neo-space-2);
 }
 
-.neo-locale__select {
-  width: auto;
-  min-width: 7rem;
+.neohub-locale {
+  display: inline-flex;
+  gap: var(--neo-space-1);
 }
 
 code {
