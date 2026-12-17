@@ -3,12 +3,12 @@ import {
   Alert,
   AppShell,
   Brand,
-  Button,
   Header,
   PageHeader,
   Sidebar,
   SidebarGroup,
   SidebarItem,
+  SignInButton,
   SkipLink,
   Stack,
 } from '@neoui/react';
@@ -176,14 +176,12 @@ function SessionGate({
           {t('applications.error.description')}
         </Alert>
         <div>
-          <Button
-            variant="primary"
-            onClick={() => {
+          <SignInButton
+            label={t('app.sign-in-with-neoid')}
+            onSignIn={() => {
               window.location.assign(`/v1/auth/login?return_to=${encodeURIComponent(returnTo)}`);
             }}
-          >
-            {t('app.sign-in')}
-          </Button>
+          />
         </div>
       </Stack>
     );
