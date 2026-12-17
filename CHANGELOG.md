@@ -11,6 +11,12 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
   persistido en `localStorage` (`neohub.theme`) y aplicado a `data-theme` desde `index.html` para
   evitar parpadeos; botón de tema en la pantalla de acceso y en la cabecera.
 - Módulo `web/src/theme/` con el proveedor de tema de la aplicación y el selector traducido.
+- Menú de usuario en la cabecera con `AccountMenu` de NeoUI (avatar, nombre, correo, acceso a
+  `Mi cuenta`, enlace a NeoID y cierre de sesión) y ruta `#/account` con vista `Mi cuenta`
+  basada en `ProfileSummary` (identidad, organización, permisos y aviso de gestión en NeoID).
+- `POST /v1/auth/logout` devuelve `200` con `{"logout_url": ...}` cuando el cliente pide
+  `application/json`, manteniendo `303`/`204` para navegaciones; la consola usa esa URL para
+  completar el logout RP-initiated sin perder la sesión de NeoID.
 
 ### Changed
 

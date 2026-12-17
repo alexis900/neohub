@@ -66,6 +66,13 @@ pub struct SessionResponse {
     pub csrf_token: Option<String>,
 }
 
+/// Logout response for clients that request JSON.
+#[derive(Debug, Serialize)]
+pub struct LogoutResponse {
+    /// RP-initiated logout URL, when an ID token was available.
+    pub logout_url: Option<String>,
+}
+
 /// Starts the OIDC authorization code flow with PKCE.
 pub async fn login(State(state): State<AppState>, Query(query): Query<LoginQuery>) -> Response {
     let Some(identity) = state.identity() else {
@@ -209,9 +216,27 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Respon
         serde_json::json!({}),
     )
     .await;
-    let mut response = match result.redirect_url {
-        Some(url) => Redirect::to(&url).into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
+    let wants_json = headers
+        .get(header::ACCEPT)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.split(',').any(|entry| {
+                entry
+                    .split(';')
+                    .next()
+                    .is_some_and(|media| media.trim().eq_ignore_ascii_case("application/json"))
+            })
+        });
+    let mut response = if wants_json {
+        Json(LogoutResponse {
+            logout_url: result.redirect_url,
+        })
+        .into_response()
+    } else {
+        match result.redirect_url {
+            Some(url) => Redirect::to(&url).into_response(),
+            None => StatusCode::NO_CONTENT.into_response(),
+        }
     };
     let response_headers = response.headers_mut();
     response_headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_STORE));

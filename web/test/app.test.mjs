@@ -17,8 +17,12 @@ let ApplicationDetailView;
 let App;
 let LoginScreen;
 let WorkspaceHeader;
+let WorkspaceSidebar;
+let AccountView;
 let ThemeProvider;
 let applicationIdFromHash;
+let routeFromHash;
+let httpClient;
 let mockClient;
 let es;
 let en;
@@ -31,6 +35,51 @@ function render(element, locale = 'es', theme = 'light') {
       React.createElement(ThemeProvider, { initialTheme: theme }, element),
     ),
   );
+}
+
+async function mount(element, locale = 'es', theme = 'light') {
+  const dom = new JSDOM(
+    '<!doctype html><html lang="es"><body><div id="root"></div></body></html>',
+    { url: 'https://neohub.example/app/' },
+  );
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    act: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('root'));
+  await React.act(async () => {
+    root.render(
+      React.createElement(
+        I18nProvider,
+        { locale },
+        React.createElement(ThemeProvider, { initialTheme: theme }, element),
+      ),
+    );
+  });
+  return {
+    dom,
+    document: dom.window.document,
+    async click(target) {
+      await React.act(async () => {
+        target.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+    },
+    async unmount() {
+      await React.act(async () => root.unmount());
+      if (previous.window === undefined) delete globalThis.window;
+      else globalThis.window = previous.window;
+      if (previous.document === undefined) delete globalThis.document;
+      else globalThis.document = previous.document;
+      if (previous.act === undefined) delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+      else globalThis.IS_REACT_ACT_ENVIRONMENT = previous.act;
+      dom.window.close();
+    },
+  };
 }
 
 async function axeViolations(markup) {
@@ -70,8 +119,11 @@ before(async () => {
   ({ App } = await server.ssrLoadModule('./src/App.tsx'));
   ({ LoginScreen } = await server.ssrLoadModule('./src/auth/LoginScreen.tsx'));
   ({ WorkspaceHeader } = await server.ssrLoadModule('./src/layout/WorkspaceHeader.tsx'));
+  ({ WorkspaceSidebar } = await server.ssrLoadModule('./src/layout/WorkspaceSidebar.tsx'));
+  ({ AccountView } = await server.ssrLoadModule('./src/account/AccountView.tsx'));
   ({ ThemeProvider } = await server.ssrLoadModule('./src/theme/ThemeProvider.tsx'));
-  ({ applicationIdFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
+  ({ applicationIdFromHash, routeFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
+  ({ httpClient } = await server.ssrLoadModule('./src/api/http.ts'));
   ({ mockClient } = await server.ssrLoadModule('./src/api/mock.ts'));
   ({ es } = await server.ssrLoadModule('./src/locales/es.ts'));
   ({ en } = await server.ssrLoadModule('./src/locales/en.ts'));
@@ -126,6 +178,18 @@ const detail = {
       updated_at: '2026-12-15T11:00:00Z',
     },
   ],
+};
+
+const session = {
+  subject: 'user-1',
+  name: 'Ada Lovelace',
+  email: 'ada@example.test',
+  organization: { id: 'org-homelab', slug: 'homelab' },
+  permissions: ['neohub.app.read', 'neohub.app.manage'],
+  aal: 2,
+  amr: ['pwd', 'otp'],
+  auth_time: 0,
+  csrf_token: null,
 };
 
 describe('i18n catalogs', () => {
@@ -280,13 +344,20 @@ describe('application detail', () => {
 });
 
 describe('app routing and shell', () => {
-  it('parses application detail hashes', () => {
+  it('parses application detail and account hashes', () => {
     assert.equal(
       applicationIdFromHash('#/applications/01900000-0000-7000-8000-000000000001'),
       '01900000-0000-7000-8000-000000000001',
     );
     assert.equal(applicationIdFromHash('#/'), null);
     assert.equal(applicationIdFromHash('#/applications/%E0%A4%A'), null);
+    assert.deepEqual(routeFromHash('#/'), { name: 'applications' });
+    assert.deepEqual(routeFromHash('#/account'), { name: 'account' });
+    assert.deepEqual(routeFromHash('#/account/'), { name: 'account' });
+    assert.deepEqual(
+      routeFromHash('#/applications/01900000-0000-7000-8000-000000000001'),
+      { name: 'application', id: '01900000-0000-7000-8000-000000000001' },
+    );
   });
 
   it('renders the session loading state', () => {
@@ -328,31 +399,180 @@ describe('app routing and shell', () => {
     assert.match(dark, /aria-label="Switch to light mode"/);
   });
 
-  it('offers theme and locale controls in the workspace header', () => {
-    const session = {
-      subject: 'user-1',
-      name: 'Ada Lovelace',
-      email: 'ada@example.test',
-      organization: { id: 'org-homelab', slug: 'homelab' },
-      permissions: [],
-      aal: 1,
-      amr: [],
-      auth_time: 0,
-      csrf_token: null,
-    };
+  it('offers account, theme and locale controls in the workspace header', () => {
     const markup = render(
       React.createElement(WorkspaceHeader, {
         session,
+        neoidUrl: 'https://neoid.example/',
         locale: 'es',
         onLocale: () => {},
+        onAccount: () => {},
+        onSignOut: () => {},
       }),
       'es',
       'dark',
     );
     assert.match(markup, /neo-header/);
+    assert.match(markup, /aria-label="Cuenta de usuario"/);
+    assert.match(markup, /neo-account-menu__trigger/);
+    assert.match(markup, /Ada Lovelace/);
+    assert.match(markup, /ada@example\.test/);
     assert.match(markup, /aria-label="Cambiar a modo claro"/);
     assert.match(markup, /aria-label="Español"/);
     assert.match(markup, /aria-label="English"/);
+  });
+
+  it('opens the account menu and runs account, NeoID and sign-out actions', async () => {
+    let accountCalls = 0;
+    let signOutCalls = 0;
+    let opened = null;
+    const view = await mount(
+      React.createElement(WorkspaceHeader, {
+        session,
+        neoidUrl: 'https://neoid.example/',
+        locale: 'es',
+        onLocale: () => {},
+        onAccount: () => {
+          accountCalls += 1;
+        },
+        onSignOut: () => {
+          signOutCalls += 1;
+        },
+      }),
+    );
+    try {
+      view.dom.window.open = (...args) => {
+        opened = args;
+        return null;
+      };
+      const trigger = view.document.querySelector('button[aria-label="Cuenta de usuario"]');
+      assert.ok(trigger);
+      const items = () => Array.from(view.document.querySelectorAll('[role="menuitem"]'));
+      await view.click(trigger);
+      assert.deepEqual(
+        items().map((item) => item.textContent),
+        ['Configuración de la cuenta', 'Abrir NeoID', 'Cerrar sesión'],
+      );
+      assert.ok(items()[2].classList.contains('neo-menu__item--danger'));
+      await view.click(items()[0]);
+      assert.equal(accountCalls, 1);
+      assert.equal(view.document.querySelector('[role="menu"]'), null);
+
+      await view.click(trigger);
+      await view.click(items()[1]);
+      assert.equal(opened[0], 'https://neoid.example/app/');
+      assert.equal(opened[1], '_blank');
+      assert.equal(opened[2], 'noopener,noreferrer');
+      assert.equal(view.document.querySelector('[role="menu"]'), null);
+
+      await view.click(trigger);
+      await view.click(items()[2]);
+      assert.equal(signOutCalls, 1);
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('renders the account summary with profile details, permissions and sign-out', async () => {
+    const markup = render(
+      React.createElement(AccountView, {
+        session,
+        neoidUrl: 'https://neoid.example/',
+        onSignOut: () => {},
+      }),
+    );
+    assert.match(markup, /<h1[^>]*>Mi cuenta<\/h1>/);
+    assert.match(markup, /Identidad, organización y permisos con los que accedes a NeoHub/);
+    assert.match(markup, /neo-profile-summary__heading/);
+    assert.match(markup, /Ada Lovelace/);
+    assert.match(markup, /ada@example\.test/);
+    assert.match(markup, /homelab/);
+    assert.match(markup, /user-1/);
+    assert.match(markup, /pwd, otp/);
+    assert.match(markup, /neohub\.app\.read/);
+    assert.match(markup, /neohub\.app\.manage/);
+    assert.match(markup, /La contraseña, el MFA y el perfil se gestionan en NeoID/);
+    assert.match(markup, /Abrir NeoID/);
+    assert.match(markup, /Cerrar sesión/);
+
+    const english = render(
+      React.createElement(AccountView, {
+        session,
+        neoidUrl: 'https://neoid.example/',
+        onSignOut: () => {},
+      }),
+      'en',
+    );
+    assert.match(english, /<h1[^>]*>My account<\/h1>/);
+    assert.match(english, /Open NeoID/);
+    assert.match(english, /Sign out/);
+
+    const pending = render(
+      React.createElement(AccountView, {
+        session,
+        neoidUrl: '',
+        onSignOut: () => {},
+        signingOut: true,
+      }),
+    );
+    assert.match(pending, /Cerrando sesión/);
+
+    let signOutCalls = 0;
+    const view = await mount(
+      React.createElement(AccountView, {
+        session,
+        neoidUrl: 'https://neoid.example/',
+        onSignOut: () => {
+          signOutCalls += 1;
+        },
+      }),
+    );
+    try {
+      const button = Array.from(view.document.querySelectorAll('button')).find(
+        (item) => item.textContent === 'Cerrar sesión',
+      );
+      assert.ok(button);
+      await view.click(button);
+      assert.equal(signOutCalls, 1);
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('links the account view from the sidebar', () => {
+    const markup = render(
+      React.createElement(WorkspaceSidebar, { selectedId: null, accountActive: true }),
+    );
+    assert.match(markup, /href="#\/account"/);
+    assert.match(markup, /aria-current="page"/);
+    assert.match(markup, /Mi cuenta/);
+  });
+
+  it('requests logout as JSON with the CSRF token', async () => {
+    const previousFetch = globalThis.fetch;
+    const previousDocument = globalThis.document;
+    let captured = null;
+    globalThis.document = { cookie: '__Host-neohub_csrf=csrf-123; theme=dark' };
+    globalThis.fetch = async (url, init) => {
+      captured = { url, init };
+      return new Response(
+        JSON.stringify({ logout_url: 'https://neoid.example/oauth2/logout?x=1' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+    try {
+      const url = await httpClient.logout();
+      assert.equal(url, 'https://neoid.example/oauth2/logout?x=1');
+      assert.equal(captured.url, '/v1/auth/logout');
+      assert.equal(captured.init.method, 'POST');
+      assert.equal(captured.init.credentials, 'include');
+      assert.equal(captured.init.headers.Accept, 'application/json');
+      assert.equal(captured.init.headers['X-CSRF-Token'], 'csrf-123');
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousDocument === undefined) delete globalThis.document;
+      else globalThis.document = previousDocument;
+    }
   });
 });
 
@@ -381,6 +601,16 @@ describe('accessibility and keyboard', () => {
     );
     const detailViolations = await axeViolations(detailMarkup);
     assert.equal(detailViolations.length, 0, detailViolations.join('\n'));
+
+    const accountMarkup = render(
+      React.createElement(AccountView, {
+        session,
+        neoidUrl: 'https://neoid.example',
+        onSignOut: () => {},
+      }),
+    );
+    const accountViolations = await axeViolations(accountMarkup);
+    assert.equal(accountViolations.length, 0, accountViolations.join('\n'));
   });
 
   it('uses native focusable controls and labelled filters', () => {

@@ -77,6 +77,7 @@ export type Session = {
 
 export type ApiClient = {
   getSession(): Promise<Session>;
+  logout(): Promise<string | null>;
   listApplications(filters?: ApplicationFilters): Promise<Page<Application>>;
   getApplication(id: string): Promise<ApplicationDetail>;
 };

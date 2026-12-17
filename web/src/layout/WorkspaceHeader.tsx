@@ -1,20 +1,29 @@
-import { Brand, Header } from '@neoui/react';
+import { AccountMenu, Brand, Header } from '@neoui/react';
 import type { Session } from '../api/types.js';
+import { neoidConsoleUrl } from '../applications/links.js';
 import { useI18n } from '../i18n.js';
 import { ThemeSwitch } from '../theme/ThemeSwitch.js';
 import { LocaleSwitch } from './LocaleSwitch.js';
 
 export function WorkspaceHeader({
   session,
+  neoidUrl,
   locale,
   onLocale,
+  onAccount,
+  onSignOut,
 }: {
   session: Session;
+  neoidUrl: string;
   locale: string;
   onLocale: (locale: string) => void;
+  onAccount: () => void;
+  onSignOut: () => void;
 }) {
   const { t } = useI18n();
-  const userLabel = session.name ?? session.email ?? session.subject;
+  const displayName = session.name ?? session.email ?? session.subject;
+  const email = session.name ? (session.email ?? undefined) : undefined;
+  const consoleUrl = neoidUrl.trim() ? neoidConsoleUrl(neoidUrl) : null;
   return (
     <Header
       breadcrumb={<Brand name={t('app.name')} />}
@@ -31,10 +40,22 @@ export function WorkspaceHeader({
         </>
       }
       user={
-        <span>
-          <span className="neo-visually-hidden">{t('app.user')}: </span>
-          {userLabel}
-        </span>
+        <AccountMenu
+          name={displayName}
+          email={email}
+          triggerLabel={t('account.menu')}
+          accountLabel={t('account.open')}
+          onAccount={onAccount}
+          providerLabel={t('account.neoid')}
+          providerDisabled={!consoleUrl}
+          onProvider={() => {
+            if (consoleUrl) {
+              window.open(consoleUrl, '_blank', 'noopener,noreferrer');
+            }
+          }}
+          signOutLabel={t('logout')}
+          onSignOut={onSignOut}
+        />
       }
     />
   );

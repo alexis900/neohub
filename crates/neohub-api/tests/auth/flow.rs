@@ -161,6 +161,68 @@ async fn full_login_session_logout_flow() {
 
 #[tokio::test]
 #[ignore = "requires PostgreSQL"]
+async fn json_logout_returns_end_session_url_and_clears_cookies() {
+    let pool = pool().await;
+    let (op, issuer) = start_mock_op().await;
+    let app = router(identity_state(
+        &pool,
+        &issuer,
+        PUBLIC_ISSUER,
+        false,
+        default_options(),
+    ));
+    let flow = perform_login(&app, &op, &issuer, PUBLIC_ISSUER).await;
+    let logout = Request::post("/v1/auth/logout")
+        .header(header::COOKIE, &flow.cookie_header)
+        .header(header::ORIGIN, PUBLIC_ISSUER)
+        .header("x-csrf-token", &flow.csrf_token)
+        .header(header::ACCEPT, "application/json")
+        .body(axum::body::Body::empty())
+        .expect("request");
+    let (status, headers, body) = body_json(send(&app, logout).await).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(header_string(&headers, header::CACHE_CONTROL), "no-store");
+    let location = body["logout_url"].as_str().expect("logout url");
+    assert!(location.starts_with(&format!("{issuer}/oauth2/logout?")));
+    let logout_url = Url::parse(location).expect("logout url");
+    let params: HashMap<String, String> = logout_url.query_pairs().into_owned().collect();
+    assert!(
+        params
+            .get("id_token_hint")
+            .is_some_and(|value| !value.is_empty())
+    );
+    assert_eq!(
+        params.get("post_logout_redirect_uri").map(String::as_str),
+        Some("http://localhost:8080/")
+    );
+    let cleared: Vec<String> = headers
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok().map(str::to_owned))
+        .collect();
+    assert!(
+        cleared
+            .iter()
+            .any(|value| value.starts_with("neohub_session=") && value.contains("Max-Age=0"))
+    );
+    assert!(
+        cleared
+            .iter()
+            .any(|value| value.starts_with("neohub_csrf=") && value.contains("Max-Age=0"))
+    );
+    let (status, _, _) = body_json(
+        send(
+            &app,
+            session_request(&flow.cookie_header, "/v1/auth/session"),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL"]
 async fn state_is_single_use_and_open_redirects_are_rejected() {
     let pool = pool().await;
     let (op, issuer) = start_mock_op().await;

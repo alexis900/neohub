@@ -104,6 +104,9 @@ export const mockClient: ApiClient = {
   async getSession() {
     return session;
   },
+  async logout() {
+    return null;
+  },
   async listApplications(filters = {}) {
     const page = applications.filter((item) => matches(item, filters));
     const limit = Math.min(Math.max(filters.limit ?? 50, 1), 100);

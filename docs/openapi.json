@@ -343,6 +343,20 @@
         },
         "type": "object"
       },
+      "LogoutResponse": {
+        "properties": {
+          "logout_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "logout_url"
+        ],
+        "type": "object"
+      },
       "NewApplication": {
         "properties": {
           "description_md": {
@@ -1122,6 +1136,16 @@
     "/v1/auth/logout": {
       "post": {
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            },
+            "description": "Logout URL for JSON clients"
+          },
           "204": {
             "description": "Signed out"
           },
