@@ -67,6 +67,7 @@ cargo test --manifest-path tools/neoserver-validation/Cargo.toml
 ```bash
 export NEOHUB_MASTER_KEY="$(openssl rand -base64 32)"
 export NEOHUB_CA_CERT=/ruta/a/myhomeca.crt   # opcional: CA interna de NeoID
+export NEOHUB_NEOID_CLIENT_SECRET="$(cat /ruta/a/neoid_client_secret)"
 docker compose up -d --build
 docker compose ps
 ```

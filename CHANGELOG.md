@@ -16,8 +16,9 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 - `neoid.ca_cert` / `NEOHUB_NEOID_CA_CERT(_FILE)` permite confiar en la CA interna de NeoID al
   construir el cliente OIDC, necesario para desplegar NeoHub con el issuer HTTPS interno.
-- `compose.yaml` exige `NEOHUB_MASTER_KEY`, pasa el issuer/CA configurable y monta la CA interna
-  para que el despliegue local arranque sin configuración manual adicional.
+- `compose.yaml` exige `NEOHUB_MASTER_KEY`, pasa `NEOHUB_NEOID_CLIENT_SECRET`, issuer y CA
+  configurables y monta la CA interna para que el despliegue local arranque sin configuración
+  manual adicional.
 
 ## [0.2.0] - 2026-12-17
 

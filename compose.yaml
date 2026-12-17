@@ -32,6 +32,7 @@ services:
       NEOHUB_CONFIG: /etc/neohub/neohub.toml
       NEOHUB_DATABASE_URL: postgres://neohub:neohub@db:5432/neohub
       NEOHUB_MASTER_KEY: ${NEOHUB_MASTER_KEY:?set NEOHUB_MASTER_KEY}
+      NEOHUB_NEOID_CLIENT_SECRET: ${NEOHUB_NEOID_CLIENT_SECRET:-}
       NEOHUB_ISSUER: ${NEOHUB_ISSUER:-http://localhost:18080}
       NEOHUB_NEOID_ISSUER: ${NEOHUB_NEOID_ISSUER:-https://neoid.home.arpa}
       NEOHUB_NEOID_CA_CERT_FILE: /run/ca/myhomeca.crt
