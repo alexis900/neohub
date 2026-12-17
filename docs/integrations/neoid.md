@@ -38,7 +38,7 @@ Cada permiso se expone como scope OAuth con la misma clave. Los roles son de la 
 
 ## Implementación
 
-NeoHub consume NeoSDK `0.2.0` (`neoid` + `session`): discovery, URL de autorización, canje,
+NeoHub consume NeoSDK `0.3.1` (`neoid` + `session`): discovery, URL de autorización, canje,
 JWKS, validación de ID token, UserInfo, refresh, revocación, logout, `TokenCipher`,
 `SessionCookieConfig` y verificación de CSRF/`Origin` viven en el SDK. `neohub-identity` conserva
 las tablas `login_requests`/`hub_sessions`, la política de revalidación y la auditoría. La

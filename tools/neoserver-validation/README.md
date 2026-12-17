@@ -9,7 +9,7 @@ potencial de H7 (feed de actividad por NeoServer).
   paginación por cursor, ETag/If-Match, `Idempotency-Key` con reintento acotado tras 503 y
   `problem+json` 412.
 - Es un workspace Cargo independiente (`[workspace]`) para no alterar la resolución ni la imagen
-  Docker de NeoHub. Depende del tag publicado `v0.3.0` de NeoSDK.
+  Docker de NeoHub. Depende del tag publicado `v0.3.1` de NeoSDK.
 
 ```bash
 cargo test --manifest-path tools/neoserver-validation/Cargo.toml

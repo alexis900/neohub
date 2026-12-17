@@ -4,7 +4,7 @@
 instancias, comprueba su disponibilidad y documenta los contratos de integración entre ellas. No
 es un proveedor de identidad, ni un framework visual, ni una biblioteca compartida.
 
-- **Estado:** `0.2.0` (H1 y H2): identidad OIDC con sesión opaca sobre NeoSDK y registro de
+- **Estado:** `0.2.1` (H1 y H2): identidad OIDC con sesión opaca sobre NeoSDK y registro de
   aplicaciones con API y consola. El alcance completo está en [Roadmap.md](Roadmap.md) y
   [docs/scope.md](docs/scope.md).
 - **Dominio previsto:** `hub.home.arpa` (pendiente de confirmar frente a `hub.homelab.arpa`).
@@ -54,7 +54,7 @@ es un proveedor de identidad, ni un framework visual, ni una biblioteca comparti
 | Proyecto | Rol | Integración con NeoHub |
 |---|---|---|
 | NeoID | Identidad, organizaciones, roles y permisos | OIDC (code + PKCE) y permisos `neohub.*` |
-| NeoSDK | Biblioteca de integración compartida | Cliente OIDC/NeoID, cliente HTTP, CSRF/cookies y cifrado de tokens (`0.2.0`) |
+| NeoSDK | Biblioteca de integración compartida | Cliente OIDC/NeoID, cliente HTTP, CSRF/cookies y cifrado de tokens (`0.3.1`) |
 | NeoDNS | Gestión DNS del homelab | Enlaces y metadatos; `/healthz`, `/v1/system/info` |
 | NeoLists | Listas y tareas offline-first | `/healthz`, `/readyz`, `/v1/meta` |
 | NeoStore / NeoDock | Distribución de apps Android | Enlace de catálogo; no se replica |
