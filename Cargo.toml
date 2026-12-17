@@ -49,7 +49,7 @@ neohub-core = { path = "crates/neohub-core" }
 neohub-directory = { path = "crates/neohub-directory" }
 neohub-identity = { path = "crates/neohub-identity" }
 neohub-server = { path = "crates/neohub-server" }
-neosdk = { git = "https://github.com/alexis900/NeoSDK.git", rev = "3b61dad44e8cbef1d5df380ff6a236c569a21831", features = ["neoid", "session"] }
+neosdk = { git = "https://github.com/alexis900/NeoSDK.git", tag = "v0.3.1", features = ["neoid", "session"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
