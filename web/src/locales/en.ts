@@ -80,7 +80,7 @@ export const en: Record<string, string> = {
   "app.navigation": "Main navigation",
   "app.session.loading": "Checking session",
   "app.session.error": "Could not check the session",
-  "app.sign-in": "Sign in",
+  "app.sign-in-with-neoid": "Sign in with NeoID",
   "app.user": "Account",
   "app.organization": "Organization",
   "applications.filter.apply": "Search",

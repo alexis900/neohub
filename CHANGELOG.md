@@ -7,6 +7,8 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ### Changed
 
+- NeoUI actualizado a `v0.2.4` (submódulo fijado al tag) y botón de inicio de sesión reutilizable
+  `SignInButton` con la etiqueta traducida `Iniciar sesión con NeoID` / `Sign in with NeoID`.
 - `compose.yaml` añade Caddy como front door en `https://10.0.1.10:5173/app/` (puerto permitido en
   firewalld) con TLS y cookie `Secure`, proxyfica la API y
   monta el secreto OIDC `deploy/secrets/neoid_client_secret`; documentado el despliegue local de
