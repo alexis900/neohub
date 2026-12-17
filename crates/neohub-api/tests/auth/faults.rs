@@ -81,7 +81,9 @@ async fn jwks_cache_refreshes_on_unknown_kid() {
     let location = start_login(&app, "").await;
     let response = login_to(&app, &op, &location, &issuer, PUBLIC_ISSUER).await;
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    assert!(op.jwks_fetches() > before);
+    // The forced refresh for kid-2 already consumed the single unknown-kid
+    // refresh window; another unknown kid is rejected without hammering JWKS.
+    assert_eq!(op.jwks_fetches(), before);
 }
 
 #[tokio::test]
