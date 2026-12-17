@@ -5,6 +5,8 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - Crate `neohub-directory` con el modelo y la persistencia de aplicaciones, releases, entornos e
