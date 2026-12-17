@@ -5,6 +5,11 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencia `neosdk` actualizada a `v0.3.1` (correcciones de auditoría de seguridad) y arnés
+  `tools/neoserver-validation` fijado al mismo tag.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
