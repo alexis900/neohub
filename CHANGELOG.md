@@ -5,6 +5,12 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+### Changed
+
+- `compose.yaml` añade Caddy como front door en `http://localhost:18080/app/`, proxyfica la API y
+  monta el secreto OIDC `deploy/secrets/neoid_client_secret`; documentado el despliegue local de
+  la consola.
+
 ## [0.2.1] - 2026-12-17
 
 ### Changed

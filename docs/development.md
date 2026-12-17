@@ -65,12 +65,24 @@ cargo test --manifest-path tools/neoserver-validation/Cargo.toml
 ## Despliegue
 
 ```bash
-export NEOHUB_MASTER_KEY="$(openssl rand -base64 32)"
-export NEOHUB_CA_CERT=/ruta/a/myhomeca.crt   # opcional: CA interna de NeoID
-export NEOHUB_NEOID_CLIENT_SECRET="$(cat /ruta/a/neoid_client_secret)"
+mkdir -p deploy/secrets && chmod 700 deploy/secrets
+printf '%s\n' '<secreto-del-cliente-neoid>' > deploy/secrets/neoid_client_secret
+chmod 644 deploy/secrets/neoid_client_secret   # bind mount: el contenedor no-root debe leerlo
+cat > .env <<EOF
+NEOHUB_MASTER_KEY=$(openssl rand -base64 32)
+NEOHUB_CA_CERT=/ruta/a/myhomeca.crt
+NEOHUB_NEOID_ISSUER=https://neoid.home.arpa
+NEOHUB_ISSUER=http://localhost:18080
+EOF
+chmod 600 .env
 docker compose up -d --build
 docker compose ps
 ```
+
+La consola se sirve en `http://localhost:18080/app/` mediante Caddy, que proxyfica
+`/v1/*`, `/healthz`, `/readyz` y `/metrics` al backend. Los artifacts `web/dist` deben compilarse
+con `VITE_API_MODE=http VITE_BASE=/app/ VITE_NEOID_URL=https://neoid.home.arpa` antes de arrancar
+Caddy.
 
 Migración explícita, nunca al arrancar:
 
