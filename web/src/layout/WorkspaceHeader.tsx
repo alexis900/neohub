@@ -1,6 +1,7 @@
 import { Brand, Header } from '@neoui/react';
 import type { Session } from '../api/types.js';
 import { useI18n } from '../i18n.js';
+import { ThemeSwitch } from '../theme/ThemeSwitch.js';
 import { LocaleSwitch } from './LocaleSwitch.js';
 
 export function WorkspaceHeader({
@@ -23,7 +24,12 @@ export function WorkspaceHeader({
           {session.organization.slug}
         </span>
       }
-      actions={<LocaleSwitch locale={locale} onLocale={onLocale} />}
+      actions={
+        <>
+          <ThemeSwitch size="sm" />
+          <LocaleSwitch locale={locale} onLocale={onLocale} />
+        </>
+      }
       user={
         <span>
           <span className="neo-visually-hidden">{t('app.user')}: </span>

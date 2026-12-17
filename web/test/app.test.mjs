@@ -16,13 +16,21 @@ let ApplicationsTable;
 let ApplicationDetailView;
 let App;
 let LoginScreen;
+let WorkspaceHeader;
+let ThemeProvider;
 let applicationIdFromHash;
 let mockClient;
 let es;
 let en;
 
-function render(element, locale = 'es') {
-  return renderRaw(React.createElement(I18nProvider, { locale }, element));
+function render(element, locale = 'es', theme = 'light') {
+  return renderRaw(
+    React.createElement(
+      I18nProvider,
+      { locale },
+      React.createElement(ThemeProvider, { initialTheme: theme }, element),
+    ),
+  );
 }
 
 async function axeViolations(markup) {
@@ -61,6 +69,8 @@ before(async () => {
   ({ ApplicationDetailView } = await server.ssrLoadModule('./src/applications/Detail.tsx'));
   ({ App } = await server.ssrLoadModule('./src/App.tsx'));
   ({ LoginScreen } = await server.ssrLoadModule('./src/auth/LoginScreen.tsx'));
+  ({ WorkspaceHeader } = await server.ssrLoadModule('./src/layout/WorkspaceHeader.tsx'));
+  ({ ThemeProvider } = await server.ssrLoadModule('./src/theme/ThemeProvider.tsx'));
   ({ applicationIdFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
   ({ mockClient } = await server.ssrLoadModule('./src/api/mock.ts'));
   ({ es } = await server.ssrLoadModule('./src/locales/es.ts'));
@@ -291,12 +301,14 @@ describe('app routing and shell', () => {
     );
     assert.match(markup, /<main id="neo-main" class="neo-auth-layout"/);
     assert.match(markup, /neo-auth-layout__card/);
+    assert.match(markup, /neo-auth-layout__corner/);
     assert.match(markup, /NeoHub/);
     assert.match(markup, /Inicia sesión con NeoID/);
     assert.match(markup, /NeoHub delega la autenticación y los permisos en NeoID/);
     assert.match(markup, /Iniciar sesión con NeoID/);
     assert.match(markup, /neo-sign-in-button/);
     assert.match(markup, /Necesitas un rol de NeoHub en la organización homelab/);
+    assert.match(markup, /aria-label="Cambiar a modo oscuro"/);
     assert.match(markup, /aria-pressed="true"/);
 
     const english = render(
@@ -306,6 +318,41 @@ describe('app routing and shell', () => {
     assert.match(english, /Sign in with NeoID/);
     assert.match(english, /NeoHub delegates authentication and permissions to NeoID/);
     assert.match(english, /You need a NeoHub role/);
+    assert.match(english, /aria-label="Switch to dark mode"/);
+
+    const dark = render(
+      React.createElement(LoginScreen, { locale: 'en', onLocale: () => {} }),
+      'en',
+      'dark',
+    );
+    assert.match(dark, /aria-label="Switch to light mode"/);
+  });
+
+  it('offers theme and locale controls in the workspace header', () => {
+    const session = {
+      subject: 'user-1',
+      name: 'Ada Lovelace',
+      email: 'ada@example.test',
+      organization: { id: 'org-homelab', slug: 'homelab' },
+      permissions: [],
+      aal: 1,
+      amr: [],
+      auth_time: 0,
+      csrf_token: null,
+    };
+    const markup = render(
+      React.createElement(WorkspaceHeader, {
+        session,
+        locale: 'es',
+        onLocale: () => {},
+      }),
+      'es',
+      'dark',
+    );
+    assert.match(markup, /neo-header/);
+    assert.match(markup, /aria-label="Cambiar a modo claro"/);
+    assert.match(markup, /aria-label="Español"/);
+    assert.match(markup, /aria-label="English"/);
   });
 });
 
