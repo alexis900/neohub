@@ -60,6 +60,8 @@ pub struct IdentityOptions {
     pub refresh_skew: Duration,
     /// HTTP timeout for calls to NeoID.
     pub http_timeout: Duration,
+    /// Interval between expired session and login request cleanups.
+    pub cleanup_interval: Duration,
 }
 
 impl Default for IdentityOptions {
@@ -71,6 +73,7 @@ impl Default for IdentityOptions {
             absolute_timeout: Duration::from_secs(12 * 60 * 60),
             refresh_skew: Duration::from_secs(60),
             http_timeout: Duration::from_secs(5),
+            cleanup_interval: Duration::from_secs(15 * 60),
         }
     }
 }

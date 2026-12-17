@@ -17,6 +17,9 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 - `POST /v1/auth/logout` devuelve `200` con `{"logout_url": ...}` cuando el cliente pide
   `application/json`, manteniendo `303`/`204` para navegaciones; la consola usa esa URL para
   completar el logout RP-initiated sin perder la sesión de NeoID.
+- Job periódico de limpieza de sesiones caducadas y `login_requests` expiradas
+  (`IdentityService::purge_expired`/`spawn_cleanup`), iniciado por `neohub-server` cada 15 minutos;
+  las sesiones activas y las revocadas aún vigentes no se borran.
 
 ### Changed
 

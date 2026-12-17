@@ -5,7 +5,7 @@ use neosdk::session::hash_token;
 use sqlx::Row as _;
 use uuid::Uuid;
 
-use crate::error::{IdentityError, LogoutResult, ValidatedSession};
+use crate::error::{CleanupReport, IdentityError, LogoutResult, ValidatedSession};
 use crate::permissions::Principal;
 use crate::service::{IdentityService, is_revoked, map_userinfo_error};
 
@@ -299,5 +299,62 @@ impl IdentityService {
         .execute(&self.pool)
         .await?;
         Ok(())
+    }
+
+    /// Removes expired sessions and expired login requests.
+    ///
+    /// Active sessions, revoked-but-unexpired sessions (which still answer
+    /// `session-expired` until they lapse) and unexpired login requests are
+    /// never touched.
+    ///
+    /// # Errors
+    ///
+    /// Returns a database error when the cleanup cannot run.
+    pub async fn purge_expired(&self) -> Result<CleanupReport, IdentityError> {
+        let sessions = sqlx::query(
+            "DELETE FROM hub_sessions
+              WHERE expires_at <= now()
+                 OR idle_expires_at <= now()",
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        let login_requests = sqlx::query("DELETE FROM login_requests WHERE expires_at <= now()")
+            .execute(&self.pool)
+            .await?
+            .rows_affected();
+        Ok(CleanupReport {
+            sessions,
+            login_requests,
+        })
+    }
+
+    /// Spawns the periodic cleanup job using the configured interval.
+    ///
+    /// The job runs until the returned handle is aborted or the runtime shuts
+    /// down; individual failures are logged and retried on the next tick.
+    #[must_use]
+    pub fn spawn_cleanup(&self) -> tokio::task::JoinHandle<()> {
+        let service = self.clone();
+        let period = self
+            .options
+            .cleanup_interval
+            .max(std::time::Duration::from_millis(1));
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(period).await;
+                match service.purge_expired().await {
+                    Ok(report) if report.sessions > 0 || report.login_requests > 0 => {
+                        tracing::debug!(
+                            sessions = report.sessions,
+                            login_requests = report.login_requests,
+                            "purged expired identity rows"
+                        );
+                    }
+                    Ok(_) => {}
+                    Err(error) => tracing::warn!(%error, "identity cleanup failed"),
+                }
+            }
+        })
     }
 }

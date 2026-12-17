@@ -80,6 +80,7 @@ async fn serve() -> Result<()> {
     let pool = pool(&config).await?;
     let identity = IdentityService::new(pool.clone(), IdentityConfig::from_config(&config))
         .map_err(anyhow::Error::new)?;
+    let _cleanup = identity.spawn_cleanup();
     let state = AppState::with_identity(pool, identity);
     let app = router(state);
     let listener = TcpListener::bind(config.listen)
