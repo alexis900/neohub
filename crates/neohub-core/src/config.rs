@@ -466,6 +466,7 @@ url = "postgres://neohub:neohub@localhost:5432/neohub"
                 "NEOHUB_ISSUER" => Some("https://hub.example.com".to_owned()),
                 "NEOHUB_LISTEN" => Some("127.0.0.1:9090".to_owned()),
                 "NEOHUB_DATABASE_URL" => Some("postgres://db".to_owned()),
+                "NEOHUB_NEOID_CA_CERT" => Some("-----BEGIN CERTIFICATE-----".to_owned()),
                 _ => None,
             })
             .expect("overrides");
