@@ -72,14 +72,17 @@ cat > .env <<EOF
 NEOHUB_MASTER_KEY=$(openssl rand -base64 32)
 NEOHUB_CA_CERT=/ruta/a/myhomeca.crt
 NEOHUB_NEOID_ISSUER=https://neoid.home.arpa
-NEOHUB_ISSUER=http://localhost:18080
+NEOHUB_ISSUER=https://10.0.1.10:5173
+NEOHUB_COOKIE_SECURE=true
+NEOHUB_TLS_CERT=/ruta/a/hub.crt
+NEOHUB_TLS_KEY=/ruta/a/hub.key
 EOF
 chmod 600 .env
 docker compose up -d --build
 docker compose ps
 ```
 
-La consola se sirve en `http://localhost:18080/app/` mediante Caddy, que proxyfica
+La consola se sirve en `https://10.0.1.10:5173/app/` mediante Caddy con TLS, que proxyfica
 `/v1/*`, `/healthz`, `/readyz` y `/metrics` al backend. Los artifacts `web/dist` deben compilarse
 con `VITE_API_MODE=http VITE_BASE=/app/ VITE_NEOID_URL=https://neoid.home.arpa` antes de arrancar
 Caddy.

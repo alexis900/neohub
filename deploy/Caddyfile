@@ -2,7 +2,8 @@
 	admin off
 }
 
-:8080 {
+:8443 {
+	tls /etc/caddy/tls/cert.crt /etc/caddy/tls/cert.key
 	encode zstd gzip
 
 	header {
