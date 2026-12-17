@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use neohub_api::{AppState, openapi_document, router};
 use neohub_audit::AuditLog;
 use neohub_core::Config;
+use neohub_identity::{IdentityConfig, IdentityService};
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -77,7 +78,9 @@ async fn serve() -> Result<()> {
     let config = load_config()?;
     init_tracing();
     let pool = pool(&config).await?;
-    let state = AppState::new(pool);
+    let identity = IdentityService::new(pool.clone(), IdentityConfig::from_config(&config))
+        .map_err(anyhow::Error::new)?;
+    let state = AppState::with_identity(pool, identity);
     let app = router(state);
     let listener = TcpListener::bind(config.listen)
         .await

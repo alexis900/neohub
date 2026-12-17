@@ -1,0 +1,56 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--neo-surface-canvas);
+  color: var(--neo-text-primary);
+  font-family: var(--neo-font-sans);
+}
+
+.neo-app-shell__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.neo-app-shell__content > * {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.neo-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--neo-space-3);
+  align-items: end;
+}
+
+.neo-filter-actions,
+.neo-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--neo-space-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.neo-inline-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--neo-space-2);
+}
+
+.neo-locale__select {
+  width: auto;
+  min-width: 7rem;
+}
+
+code {
+  font-family: var(--neo-font-mono);
+  font-size: var(--neo-font-size-sm);
+}

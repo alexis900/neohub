@@ -12,7 +12,9 @@ publish = false
 [workspace.dependencies]
 anyhow = "1"
 axum = "0.8"
+base64 = "0.22"
 hex = "0.4"
+jsonwebtoken = "9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -26,7 +28,8 @@ sqlx = { version = "0.8", default-features = false, features = [
     "json",
 ] }
 thiserror = "2"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "net"] }
+time = { version = "0.3", features = ["parsing"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "net", "sync"] }
 toml = "0.9"
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = [
@@ -37,12 +40,16 @@ tower-http = { version = "0.6", features = [
 ] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2"
 uuid = { version = "1", features = ["v7", "serde"] }
 
 neohub-api = { path = "crates/neohub-api" }
 neohub-audit = { path = "crates/neohub-audit" }
 neohub-core = { path = "crates/neohub-core" }
+neohub-directory = { path = "crates/neohub-directory" }
+neohub-identity = { path = "crates/neohub-identity" }
 neohub-server = { path = "crates/neohub-server" }
+neosdk = { git = "https://github.com/alexis900/NeoSDK.git", rev = "3b61dad44e8cbef1d5df380ff6a236c569a21831", features = ["neoid", "session"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

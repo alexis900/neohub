@@ -28,9 +28,10 @@ jobs:
           --health-retries 10
     env:
       NEOHUB_DATABASE_URL: postgres://neohub:neohub@localhost:5432/neohub
+      TEST_DATABASE_URL: postgres://neohub:neohub@localhost:5432/neohub
       NEOHUB_MASTER_KEY: 0123456789abcdef0123456789abcdef
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.90"
@@ -45,12 +46,44 @@ jobs:
       - name: Migrate
         run: cargo run -q -p neohub-server -- migrate
       - name: Tests
-        run: cargo test --workspace --all-features
+        run: cargo test --workspace --all-features -- --include-ignored
       - name: Architecture
         run: cargo run -q -p xtask -- check-arch
+      - name: File length
+        run: cargo run -q -p xtask -- check-lines
       - name: Dependencies
         uses: EmbarkStudios/cargo-deny-action@v2
       - name: OpenAPI drift
         run: |
           cargo run -q -p neohub-server -- openapi > /tmp/openapi.json
           diff -u docs/openapi.json /tmp/openapi.json
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        run: pnpm --dir web install --frozen-lockfile
+      - name: Test
+        run: pnpm --dir web test
+      - name: Build
+        env:
+          VITE_API_MODE: http
+          VITE_BASE: /app/
+          VITE_NEOID_URL: https://neoid.home.arpa
+        run: pnpm --dir web build
+      - name: Smoke production bundle
+        run: |
+          test -f web/dist/index.html
+          grep -q '/app/assets/' web/dist/index.html
+          ! grep -R -q 'mock-csrf' web/dist/assets

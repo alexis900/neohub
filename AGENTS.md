@@ -18,7 +18,9 @@ despliegue. El alcance está en [Roadmap.md](Roadmap.md) y [docs/scope.md](docs/
 3. **NeoID manda en identidad.** No se crean usuarios, contraseñas, organizaciones, membresías,
    roles ni sesiones de identidad propias. La autorización consume `neohub.*` del token.
 4. **Aplicaciones autónomas.** NeoHub nunca entra en el camino de autenticación ni de datos de
-   otra aplicación. Si NeoHub cae, las aplicaciones siguen operando.
+   otra aplicación. Si NeoHub cae, las aplicaciones siguen operando. La integración con NeoID y
+   las primitivas de sesión se consumen de NeoSDK; no se duplican OIDC, JWKS, cifrado de tokens,
+   cookies ni CSRF en NeoHub.
 5. **Fronteras de módulos.** La dirección de dependencias de
    [docs/architecture/modules.md](docs/architecture/modules.md) se verifica con
    `cargo xtask check-arch`. Una arista nueva exige actualizar la allowlist.
@@ -33,7 +35,8 @@ despliegue. El alcance está en [Roadmap.md](Roadmap.md) y [docs/scope.md](docs/
 10. **Documentación viva.** Todo cambio de API, modelo de datos, seguridad o despliegue actualiza
     su documento o añade un ADR. El CHANGELOG se actualiza en el mismo PR, en `[Unreleased]`.
 11. **Secretos fuera del repositorio.** Nunca se commitean claves, tokens, contraseñas ni `.env`.
-    Los logs no contienen secretos ni PII innecesaria.
+    Los logs no contienen secretos ni PII innecesaria. Ningún fichero `.rs` supera las 600 líneas
+    (`cargo run -p xtask -- check-lines`).
 12. **Idioma.** Documentación y textos de producto en español. Identificadores, tablas, columnas,
     permisos y código en inglés. La UI recibe las cadenas de la aplicación; los catálogos estarán en
     `web/src/locales/{es,en}.ts` y todo texto visible pasará por `t(...)`.

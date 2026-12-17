@@ -27,6 +27,9 @@ excepción exige ADR.
 | Denegación | 403 con `required_permission`; 404 para recursos de otra organización |
 | Step-up | Operaciones destructivas exigen `aal=2` y `auth_time` ≤15 min; si no, se deniega |
 | Tests | Matriz rol × permiso y denegación cross-org en CI |
+| Directorio | Toda consulta de aplicaciones e instalaciones filtra por la organización de la sesión; validación de URLs sin credenciales, etiquetas acotadas y slug reservado; mutaciones y denegaciones auditadas |
+| Concurrencia | `If-Match` obligatorio en `PUT`/`DELETE` de recursos editables; `ETag` derivado de una revisión atómica en PostgreSQL |
+| Step-up de directorio | Borrar una aplicación con instalaciones exige `aal=2` y `auth_time` ≤15 min además de `neohub.app.manage`; las referencias siguen protegidas con `ON DELETE RESTRICT` |
 
 ## Sesión web
 

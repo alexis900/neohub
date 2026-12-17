@@ -1,17 +1,27 @@
-//! HTTP surface: health, readiness, metrics and the problem+json contract.
+//! HTTP surface: health, readiness, metrics, authentication and problem+json.
+
+mod auth;
+mod directory;
+mod openapi;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use axum::extract::State;
+use axum::extract::{FromRequestParts, State};
+use axum::http::request::Parts;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
+use neohub_directory::FieldError;
+use neohub_identity::{IdentityService, Principal};
 use serde::Serialize;
 use sqlx::PgPool;
+
+pub use auth::with_permission;
+pub use openapi::openapi_document;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
@@ -26,16 +36,29 @@ pub struct AppState {
     pool: PgPool,
     metrics: Arc<Metrics>,
     started: Instant,
+    identity: Option<IdentityService>,
 }
 
 impl AppState {
-    /// Builds the state from a database pool.
+    /// Builds the state from a database pool without identity routes enabled.
     #[must_use]
     pub fn new(pool: PgPool) -> Self {
         Self {
             pool,
             metrics: Arc::new(Metrics::default()),
             started: Instant::now(),
+            identity: None,
+        }
+    }
+
+    /// Builds the state with the identity service enabled.
+    #[must_use]
+    pub fn with_identity(pool: PgPool, identity: IdentityService) -> Self {
+        Self {
+            pool,
+            metrics: Arc::new(Metrics::default()),
+            started: Instant::now(),
+            identity: Some(identity),
         }
     }
 
@@ -43,6 +66,34 @@ impl AppState {
     #[must_use]
     pub fn pool(&self) -> &PgPool {
         &self.pool
+    }
+
+    /// Identity service, when configured.
+    #[must_use]
+    pub fn identity(&self) -> Option<&IdentityService> {
+        self.identity.as_ref()
+    }
+}
+
+/// Authenticated caller extracted from request extensions inserted by a guard.
+///
+/// A route without an authorization guard has no extension and fails closed.
+#[derive(Debug, Clone)]
+pub struct CurrentPrincipal(pub Principal);
+
+impl<S> FromRequestParts<S> for CurrentPrincipal
+where
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        parts
+            .extensions
+            .get::<Principal>()
+            .cloned()
+            .map(Self)
+            .ok_or_else(ApiError::unauthenticated)
     }
 }
 
@@ -73,6 +124,10 @@ pub struct Problem {
     detail: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     instance: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    required_permission: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    errors: Vec<FieldError>,
 }
 
 /// API error that renders as `application/problem+json`.
@@ -82,6 +137,8 @@ pub struct ApiError {
     kind: &'static str,
     title: &'static str,
     detail: Option<&'static str>,
+    required_permission: Option<&'static str>,
+    errors: Vec<FieldError>,
 }
 
 impl ApiError {
@@ -93,6 +150,164 @@ impl ApiError {
             kind: "urn:neohub:not-found",
             title: "Not found",
             detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Authentication is required.
+    #[must_use]
+    pub const fn unauthenticated() -> Self {
+        Self {
+            status: StatusCode::UNAUTHORIZED,
+            kind: "urn:neohub:unauthenticated",
+            title: "Authentication required",
+            detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Session expired or was revoked.
+    #[must_use]
+    pub const fn session_expired() -> Self {
+        Self {
+            status: StatusCode::UNAUTHORIZED,
+            kind: "urn:neohub:session-expired",
+            title: "Session expired",
+            detail: Some("Sign in again to continue."),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Authentication callback failed.
+    #[must_use]
+    pub const fn authentication_failed() -> Self {
+        Self {
+            status: StatusCode::UNAUTHORIZED,
+            kind: "urn:neohub:authentication-failed",
+            title: "Authentication failed",
+            detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Invalid login state or callback query.
+    #[must_use]
+    pub const fn invalid_login_state() -> Self {
+        Self {
+            status: StatusCode::BAD_REQUEST,
+            kind: "urn:neohub:invalid-state",
+            title: "Invalid login state",
+            detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// CSRF validation failed.
+    #[must_use]
+    pub const fn csrf_failed() -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            kind: "urn:neohub:csrf",
+            title: "Request verification failed",
+            detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Missing permission.
+    #[must_use]
+    pub const fn forbidden(required_permission: &'static str) -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            kind: "urn:neohub:forbidden",
+            title: "Forbidden",
+            detail: None,
+            required_permission: Some(required_permission),
+            errors: Vec::new(),
+        }
+    }
+
+    /// Identity provider is unavailable.
+    #[must_use]
+    pub const fn identity_unavailable() -> Self {
+        Self {
+            status: StatusCode::SERVICE_UNAVAILABLE,
+            kind: "urn:neohub:identity-unavailable",
+            title: "Identity provider unavailable",
+            detail: None,
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Request payload failed field validation.
+    #[must_use]
+    pub fn validation(errors: Vec<FieldError>) -> Self {
+        Self {
+            status: StatusCode::UNPROCESSABLE_ENTITY,
+            kind: "urn:neohub:validation",
+            title: "Invalid request",
+            detail: Some("Some fields are invalid."),
+            required_permission: None,
+            errors,
+        }
+    }
+
+    /// Conflict with existing state or dependencies.
+    #[must_use]
+    pub const fn conflict(detail: &'static str) -> Self {
+        Self {
+            status: StatusCode::CONFLICT,
+            kind: "urn:neohub:conflict",
+            title: "Conflict",
+            detail: Some(detail),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Optimistic concurrency precondition failed.
+    #[must_use]
+    pub const fn precondition_failed() -> Self {
+        Self {
+            status: StatusCode::PRECONDITION_FAILED,
+            kind: "urn:neohub:precondition-failed",
+            title: "Precondition failed",
+            detail: Some("If-Match does not match the current ETag."),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Required `If-Match` header is missing.
+    #[must_use]
+    pub const fn precondition_required() -> Self {
+        Self {
+            status: StatusCode::PRECONDITION_REQUIRED,
+            kind: "urn:neohub:precondition-required",
+            title: "Precondition required",
+            detail: Some("If-Match header is required."),
+            required_permission: None,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Sensitive operation requires fresh step-up authentication.
+    #[must_use]
+    pub const fn step_up_required() -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            kind: "urn:neohub:step-up-required",
+            title: "Step-up required",
+            detail: Some("Reauthenticate with aal 2 to perform this operation."),
+            required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -104,6 +319,8 @@ impl ApiError {
             kind: "urn:neohub:unavailable",
             title: "Service unavailable",
             detail: Some("The database is not ready."),
+            required_permission: None,
+            errors: Vec::new(),
         }
     }
 
@@ -115,6 +332,8 @@ impl ApiError {
             kind: "urn:neohub:internal",
             title: "Internal error",
             detail: None,
+            required_permission: None,
+            errors: Vec::new(),
         }
     }
 }
@@ -127,6 +346,8 @@ impl IntoResponse for ApiError {
             status: self.status.as_u16(),
             detail: self.detail,
             instance: None,
+            required_permission: self.required_permission,
+            errors: self.errors,
         };
         let mut response = (self.status, Json(problem)).into_response();
         response.headers_mut().insert(
@@ -144,6 +365,11 @@ pub fn router(state: AppState) -> Router {
         .route("/readyz", get(ready))
         .route("/metrics", get(metrics))
         .route("/openapi.json", get(openapi))
+        .route("/v1/auth/login", get(auth::login))
+        .route("/v1/auth/callback", get(auth::callback))
+        .route("/v1/auth/session", get(auth::session))
+        .route("/v1/auth/logout", post(auth::logout))
+        .merge(directory::routes(&state))
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -203,25 +429,6 @@ async fn not_found() -> ApiError {
     ApiError::not_found()
 }
 
-/// OpenAPI document served at `/openapi.json`.
-#[must_use]
-pub fn openapi_document() -> serde_json::Value {
-    serde_json::json!({
-        "openapi": "3.1.0",
-        "info": {
-            "title": "NeoHub",
-            "version": env!("CARGO_PKG_VERSION"),
-            "description": "Neo ecosystem operations hub."
-        },
-        "paths": {
-            "/healthz": {"get": {"summary": "Liveness", "responses": {"200": {"description": "Alive"}}}},
-            "/readyz": {"get": {"summary": "Readiness", "responses": {"200": {"description": "Ready"}, "503": {"description": "Not ready"}}}},
-            "/metrics": {"get": {"summary": "Metrics", "responses": {"200": {"description": "Prometheus text"}}}},
-            "/openapi.json": {"get": {"summary": "OpenAPI", "responses": {"200": {"description": "Contract"}}}}
-        }
-    })
-}
-
 async fn request_id(mut request: axum::extract::Request, next: Next) -> Response {
     let id = request
         .headers()
@@ -275,12 +482,14 @@ async fn problem_responses(request: axum::extract::Request, next: Next) -> Respo
     if !(status.is_client_error() || status.is_server_error()) {
         return response;
     }
-    let is_problem = response
+    let content_type = response
         .headers()
         .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value.starts_with("application/problem+json"));
-    if is_problem {
+        .unwrap_or("");
+    let is_problem = content_type.starts_with("application/problem+json");
+    let is_html_page = content_type.starts_with("text/html");
+    if is_problem || is_html_page {
         return response;
     }
     let (kind, title) = match status {
@@ -296,6 +505,8 @@ async fn problem_responses(request: axum::extract::Request, next: Next) -> Respo
         status: status.as_u16(),
         detail: None,
         instance: None,
+        required_permission: None,
+        errors: Vec::new(),
     };
     let body = serde_json::to_vec(&problem).unwrap_or_default();
     let headers = response.headers_mut();

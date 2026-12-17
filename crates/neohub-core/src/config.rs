@@ -90,6 +90,34 @@ pub struct SecurityConfig {
     pub trusted_proxies: Vec<String>,
 }
 
+/// NeoID relying party settings.
+#[derive(Debug, Clone, Deserialize)]
+pub struct NeoIdConfig {
+    /// NeoID issuer URL, used for the protocol endpoints and exact `iss` checks.
+    #[serde(default = "default_neoid_issuer")]
+    pub issuer: String,
+    /// Confidential OAuth client identifier.
+    #[serde(default = "default_neoid_client_id")]
+    pub client_id: String,
+    /// Confidential OAuth client secret. Only the backend sees it.
+    #[serde(default)]
+    pub client_secret: Secret,
+    /// Organization slug requested during authorization.
+    #[serde(default = "default_neoid_organization")]
+    pub organization: String,
+}
+
+impl Default for NeoIdConfig {
+    fn default() -> Self {
+        Self {
+            issuer: default_neoid_issuer(),
+            client_id: default_neoid_client_id(),
+            client_secret: Secret::default(),
+            organization: default_neoid_organization(),
+        }
+    }
+}
+
 /// Metrics settings.
 #[derive(Debug, Clone, Deserialize)]
 pub struct MetricsConfig {
@@ -121,6 +149,9 @@ pub struct Config {
     /// Security settings.
     #[serde(default)]
     pub security: SecurityConfig,
+    /// NeoID relying party settings.
+    #[serde(default)]
+    pub neoid: NeoIdConfig,
     /// Metrics settings.
     #[serde(default)]
     pub metrics: MetricsConfig,
@@ -137,6 +168,7 @@ impl Default for Config {
             listen: default_listen(),
             database: DatabaseConfig::default(),
             security: SecurityConfig::default(),
+            neoid: NeoIdConfig::default(),
             metrics: MetricsConfig::default(),
             master_key: Secret::default(),
         }
@@ -274,6 +306,18 @@ impl Config {
                 variable: "NEOHUB_METRICS_ENABLED",
             })?;
         }
+        if let Some(value) = lookup("NEOHUB_NEOID_ISSUER") {
+            self.neoid.issuer = value;
+        }
+        if let Some(value) = lookup("NEOHUB_NEOID_CLIENT_ID") {
+            self.neoid.client_id = value;
+        }
+        if let Some(value) = lookup("NEOHUB_NEOID_CLIENT_SECRET") {
+            self.neoid.client_secret = Secret::new(value);
+        }
+        if let Some(value) = lookup("NEOHUB_NEOID_ORGANIZATION") {
+            self.neoid.organization = value;
+        }
         Ok(())
     }
 
@@ -292,9 +336,27 @@ impl Config {
         if self.database.max_connections == 0 {
             return Err(invalid("database.max_connections", "must be positive"));
         }
+        if self.neoid.issuer.trim().is_empty() {
+            return Err(invalid("neoid.issuer", "must not be empty"));
+        }
+        if self.neoid.client_id.trim().is_empty() {
+            return Err(invalid("neoid.client_id", "must not be empty"));
+        }
+        if self.neoid.organization.trim().is_empty() {
+            return Err(invalid("neoid.organization", "must not be empty"));
+        }
         if self.environment.is_production() {
             if !self.issuer.starts_with("https://") {
                 return Err(invalid("issuer", "must use https in production"));
+            }
+            if !self.neoid.issuer.starts_with("https://") {
+                return Err(invalid("neoid.issuer", "must use https in production"));
+            }
+            if self.neoid.client_secret.is_empty() {
+                return Err(invalid(
+                    "neoid.client_secret",
+                    "must not be empty in production",
+                ));
             }
             if !self.security.cookie_secure {
                 return Err(invalid(
@@ -330,6 +392,18 @@ const fn default_max_connections() -> u32 {
 
 const fn default_true() -> bool {
     true
+}
+
+fn default_neoid_issuer() -> String {
+    "http://localhost:4173".to_owned()
+}
+
+fn default_neoid_client_id() -> String {
+    "neohub".to_owned()
+}
+
+fn default_neoid_organization() -> String {
+    "homelab".to_owned()
 }
 
 fn default_listen() -> SocketAddr {
@@ -408,7 +482,28 @@ url = "postgres://neohub:neohub@localhost:5432/neohub"
         config.issuer = "https://hub.example.com".to_owned();
         config.security.cookie_secure = true;
         config.master_key = Secret::new("x".repeat(32));
+        assert!(config.validate().is_err());
+        config.neoid.issuer = "https://id.example.com".to_owned();
+        config.neoid.client_secret = Secret::new("client-secret");
         assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn environment_overrides_neoid() {
+        let mut config = Config::default();
+        config
+            .apply_environment(|name| match name {
+                "NEOHUB_NEOID_ISSUER" => Some("https://id.example.com".to_owned()),
+                "NEOHUB_NEOID_CLIENT_ID" => Some("hub".to_owned()),
+                "NEOHUB_NEOID_CLIENT_SECRET" => Some("secret".to_owned()),
+                "NEOHUB_NEOID_ORGANIZATION" => Some("lab".to_owned()),
+                _ => None,
+            })
+            .expect("overrides");
+        assert_eq!(config.neoid.issuer, "https://id.example.com");
+        assert_eq!(config.neoid.client_id, "hub");
+        assert_eq!(config.neoid.client_secret.expose(), "secret");
+        assert_eq!(config.neoid.organization, "lab");
     }
 
     #[test]

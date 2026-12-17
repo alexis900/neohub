@@ -1,8 +1,5 @@
 # Desarrollo
 
-> Este documento describe la verificación prevista. Hasta que se complete H0 no hay código ni
-> comandos ejecutables.
-
 ## Requisitos
 
 - Rust fijado en `rust-toolchain.toml` (1.90, edition 2024).
@@ -30,8 +27,16 @@ Los tests de base de datos requieren una instancia migrada:
 
 ```bash
 TEST_DATABASE_URL=postgres://neohub:neohub@localhost:5432/neohub \
-  cargo test -p neohub-directory -p neohub-health -p neohub-api -- --ignored
+  cargo test -p neohub-api --test auth -- --ignored
+TEST_DATABASE_URL=postgres://neohub:neohub@localhost:5432/neohub \
+  cargo test -p neohub-api --test directory -- --ignored
+TEST_DATABASE_URL=postgres://neohub:neohub@localhost:5432/neohub \
+  cargo test -p neohub-directory -- --ignored
 ```
+
+En CI se ejecutan también con `cargo test --workspace --all-features -- --include-ignored`
+después de aplicar las migraciones (incluidos los invariantes de directorio contra PostgreSQL
+real).
 
 ## Consola
 
@@ -39,11 +44,23 @@ TEST_DATABASE_URL=postgres://neohub:neohub@localhost:5432/neohub \
 git submodule update --init --recursive
 pnpm --dir web install --frozen-lockfile
 pnpm --dir web test
-VITE_API_MODE=http VITE_BASE=/app/ pnpm --dir web build
+VITE_API_MODE=http VITE_BASE=/app/ VITE_NEOID_URL=https://neoid.home.arpa pnpm --dir web build
 ```
 
 Sin `VITE_API_MODE=http` se empaqueta el cliente simulado; sin `VITE_BASE=/app/` los assets apuntan
-a `/` y la consola queda en blanco bajo Caddy.
+a `/` y la consola queda en blanco bajo Caddy. `VITE_NEOID_URL` configura el origen de la consola de
+NeoID a la que enlazan las vistas de aplicación y roles; no se copian formularios de identidad.
+Los tests de consola usan Node 24 y pnpm 11.25.0 (`pnpm --dir web test`), con renderizado SSR de
+Vite, comprobaciones de teclado y axe.
+
+## Validación del contrato NeoServer
+
+El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de
+NeoSDK `v0.3.0` y prueba el contrato v1 contra un servidor simulado:
+
+```bash
+cargo test --manifest-path tools/neoserver-validation/Cargo.toml
+```
 
 ## Despliegue
 

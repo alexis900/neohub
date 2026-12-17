@@ -2,4 +2,4 @@
 
 pub mod config;
 
-pub use config::{Config, ConfigError};
+pub use config::{Config, ConfigError, NeoIdConfig, Secret};
