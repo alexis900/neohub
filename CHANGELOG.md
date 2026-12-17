@@ -5,12 +5,20 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+### Added
+
+- Modo claro, oscuro y sistema en la consola con `ThemeProvider` y `ThemeToggle` de NeoUI,
+  persistido en `localStorage` (`neohub.theme`) y aplicado a `data-theme` desde `index.html` para
+  evitar parpadeos; botón de tema en la pantalla de acceso y en la cabecera.
+- Módulo `web/src/theme/` con el proveedor de tema de la aplicación y el selector traducido.
+
 ### Changed
 
-- NeoUI actualizado a `v0.2.5` (submódulo fijado al tag) con `SignInButton`, `AuthLayout` y
-  `AuthHeader`; la pantalla de acceso de NeoHub replica el diseño centrado de NeoID/NeoDNS con
-  marca, título, descripción, botón principal, pista de rol y selector ES/EN, con la etiqueta
-  traducida `Iniciar sesión con NeoID` / `Sign in with NeoID`.
+- NeoUI actualizado a `v0.2.7` (submódulo fijado al tag) con `SignInButton`, `AuthLayout` (y su
+  hueco `corner`), `AuthHeader`, `ThemeProvider`, `ThemeToggle` y `useTheme`; la pantalla de acceso
+  de NeoHub replica el diseño centrado de NeoID/NeoDNS con marca, título, descripción, botón
+  principal, pista de rol, selector ES/EN y control de tema, con la etiqueta traducida
+  `Iniciar sesión con NeoID` / `Sign in with NeoID`.
 - Consola dividida en módulos (`app/`, `auth/`, `layout/`): routing y hook de hash, `SessionGate`,
   `LoginScreen`, `Workspace`, cabecera, navegación lateral y selector de idioma reutilizable.
 - `compose.yaml` añade Caddy como front door en `https://10.0.1.10:5173/app/` (puerto permitido en

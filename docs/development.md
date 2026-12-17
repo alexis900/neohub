@@ -51,7 +51,9 @@ Sin `VITE_API_MODE=http` se empaqueta el cliente simulado; sin `VITE_BASE=/app/`
 a `/` y la consola queda en blanco bajo Caddy. `VITE_NEOID_URL` configura el origen de la consola de
 NeoID a la que enlazan las vistas de aplicación y roles; no se copian formularios de identidad.
 Los tests de consola usan Node 24 y pnpm 11.25.0 (`pnpm --dir web test`), con renderizado SSR de
-Vite, comprobaciones de teclado y axe.
+Vite, comprobaciones de teclado y axe. La consola persiste en `localStorage` el idioma
+(`neohub.locale`) y el tema (`neohub.theme`: claro, oscuro o sistema); el tema se aplica con
+`data-theme` en `<html>` mediante `ThemeProvider` y `ThemeToggle` de NeoUI.
 
 ## Validación del contrato NeoServer
 

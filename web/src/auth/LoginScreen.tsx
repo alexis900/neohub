@@ -8,6 +8,7 @@ import {
 } from '@neoui/react';
 import { useI18n } from '../i18n.js';
 import { LocaleSwitch } from '../layout/LocaleSwitch.js';
+import { ThemeSwitch } from '../theme/ThemeSwitch.js';
 
 export function LoginScreen({
   locale,
@@ -22,6 +23,7 @@ export function LoginScreen({
   const returnTo = typeof window === 'undefined' ? '/' : window.location.pathname;
   return (
     <AuthLayout
+      corner={<ThemeSwitch />}
       footer={
         <>
           <span>{t('login.hint')}</span>

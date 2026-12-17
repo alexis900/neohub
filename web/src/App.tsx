@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ApiClient } from './api/types.js';
 import { SessionGate } from './auth/SessionGate.js';
 import { I18nProvider } from './i18n.js';
+import { ThemeProvider } from './theme/ThemeProvider.js';
 
 export function App({
   client,
@@ -23,12 +24,14 @@ export function App({
 
   return (
     <I18nProvider locale={locale}>
-      <SessionGate
-        client={client}
-        neoidUrl={neoidUrl}
-        locale={locale}
-        onLocale={changeLocale}
-      />
+      <ThemeProvider>
+        <SessionGate
+          client={client}
+          neoidUrl={neoidUrl}
+          locale={locale}
+          onLocale={changeLocale}
+        />
+      </ThemeProvider>
     </I18nProvider>
   );
 }

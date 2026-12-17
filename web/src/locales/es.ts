@@ -4,6 +4,8 @@ export const es: Record<string, string> = {
   "login.title": "Inicia sesión con NeoID",
   "login.body": "NeoHub delega la autenticación y los permisos en NeoID. Solo conserva una sesión local con los permisos concedidos.",
   "login.hint": "Necesitas un rol de NeoHub en la organización homelab.",
+  "theme.toLight": "Cambiar a modo claro",
+  "theme.toDark": "Cambiar a modo oscuro",
   "app.skip-link": "Saltar al contenido principal",
   "app.language": "Idioma",
   "app.language.es": "Español",
