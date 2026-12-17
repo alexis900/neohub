@@ -289,3 +289,104 @@ async fn refresh_tokens_rotate_and_failures_revoke_the_session() {
     .expect("session row");
     assert!(revoked);
 }
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL"]
+async fn cleanup_job_removes_expired_rows_and_keeps_active_sessions() {
+    let pool = pool().await;
+    let (op, issuer) = start_mock_op().await;
+    let options = IdentityOptions {
+        cleanup_interval: Duration::from_millis(20),
+        ..default_options()
+    };
+    let state = identity_state(&pool, &issuer, PUBLIC_ISSUER, false, options);
+    let app = router(state.clone());
+    let flow = perform_login(&app, &op, &issuer, PUBLIC_ISSUER).await;
+    let active_subject = op.lock().identity.subject.clone();
+    let marker = uuid::Uuid::now_v7().simple().to_string();
+    sqlx::query(
+        "INSERT INTO login_requests (id, state, nonce, pkce_verifier_enc, return_to, expires_at)
+         VALUES
+            ($1, $2, 'nonce', $3, '/', now() + interval '1 hour'),
+            ($4, $5, 'nonce', $3, '/', now() - interval '1 hour')",
+    )
+    .bind(uuid::Uuid::now_v7())
+    .bind(format!("cleanup-{marker}-active"))
+    .bind(vec![1_u8, 2, 3])
+    .bind(uuid::Uuid::now_v7())
+    .bind(format!("cleanup-{marker}-expired"))
+    .execute(&pool)
+    .await
+    .expect("login requests");
+    let expired_id = uuid::Uuid::now_v7();
+    let idle_expired_id = uuid::Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO hub_sessions
+            (id, token_hash, csrf_hash, subject, organization_id, organization_slug,
+             permissions, aal, amr, auth_time, nonce, sid, display_name, email,
+             access_token_enc, refresh_token_enc, id_token_enc,
+             access_expires_at, idle_expires_at, expires_at)
+         VALUES
+            ($1, $2, $3, 'cleanup-expired', 'org', 'homelab', '{}', 1, '{}', now(),
+             'nonce', 'sid', NULL, NULL, $4, NULL, $4, now() - interval '2 hours',
+             now() - interval '1 hour', now() - interval '1 hour'),
+            ($5, $6, $7, 'cleanup-idle', 'org', 'homelab', '{}', 1, '{}', now(),
+             'nonce', 'sid', NULL, NULL, $4, NULL, $4, now() + interval '1 hour',
+             now() - interval '1 minute', now() + interval '12 hours')",
+    )
+    .bind(expired_id)
+    .bind(uuid::Uuid::now_v7().as_bytes().to_vec())
+    .bind(uuid::Uuid::now_v7().as_bytes().to_vec())
+    .bind(vec![1_u8, 2, 3])
+    .bind(idle_expired_id)
+    .bind(uuid::Uuid::now_v7().as_bytes().to_vec())
+    .bind(uuid::Uuid::now_v7().as_bytes().to_vec())
+    .execute(&pool)
+    .await
+    .expect("sessions");
+
+    let cleanup = state.identity().expect("identity").spawn_cleanup();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    cleanup.abort();
+
+    let active_sessions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM hub_sessions WHERE subject = $1")
+            .bind(&active_subject)
+            .fetch_one(&pool)
+            .await
+            .expect("active sessions");
+    assert_eq!(active_sessions, 1);
+    let active_requests: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM login_requests WHERE state LIKE $1")
+            .bind(format!("cleanup-{marker}-active"))
+            .fetch_one(&pool)
+            .await
+            .expect("active login requests");
+    assert_eq!(active_requests, 1);
+    let expired_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM hub_sessions WHERE id = ANY($1)
+          AND subject IN ('cleanup-expired', 'cleanup-idle')",
+    )
+    .bind(vec![expired_id, idle_expired_id])
+    .fetch_one(&pool)
+    .await
+    .expect("removed sessions");
+    assert_eq!(expired_rows, 0);
+    let expired_requests: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM login_requests WHERE state LIKE $1")
+            .bind(format!("cleanup-{marker}-expired"))
+            .fetch_one(&pool)
+            .await
+            .expect("removed login requests");
+    assert_eq!(expired_requests, 0);
+
+    let (status, _, _) = body_json(
+        send(
+            &app,
+            session_request(&flow.cookie_header, "/v1/auth/session"),
+        )
+        .await,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+}

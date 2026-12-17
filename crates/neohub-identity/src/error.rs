@@ -77,3 +77,12 @@ pub struct LogoutResult {
     /// RP-initiated logout URL, when an ID token was available.
     pub redirect_url: Option<String>,
 }
+
+/// Rows removed by the expired session cleanup job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CleanupReport {
+    /// Expired or revoked sessions deleted.
+    pub sessions: u64,
+    /// Expired login requests deleted.
+    pub login_requests: u64,
+}

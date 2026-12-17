@@ -11,7 +11,9 @@ mod service;
 mod session;
 
 pub use config::{IdentityConfig, IdentityOptions, sanitize_return_to};
-pub use error::{IdentityError, LoginResult, LoginStart, LogoutResult, ValidatedSession};
+pub use error::{
+    CleanupReport, IdentityError, LoginResult, LoginStart, LogoutResult, ValidatedSession,
+};
 pub use neosdk::session::{CSRF_HEADER, cookie_value};
 pub use permissions::{
     ACTIVITY_READ, ADMIN, ALL_PERMISSIONS, APP_MANAGE, APP_READ, HEALTH_MANAGE, HEALTH_READ,
