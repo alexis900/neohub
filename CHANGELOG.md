@@ -5,6 +5,8 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
 ### Changed
 
 - Dependencia `neosdk` actualizada a `v0.3.1` (correcciones de auditoría de seguridad) y arnés

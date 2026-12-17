@@ -56,7 +56,7 @@ Vite, comprobaciones de teclado y axe.
 ## Validación del contrato NeoServer
 
 El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de
-NeoSDK `v0.3.0` y prueba el contrato v1 contra un servidor simulado:
+NeoSDK `v0.3.1` y prueba el contrato v1 contra un servidor simulado:
 
 ```bash
 cargo test --manifest-path tools/neoserver-validation/Cargo.toml

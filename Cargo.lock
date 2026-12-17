@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-audit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "neohub-core",
  "serde_json",
@@ -1031,7 +1031,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "thiserror",
@@ -1040,7 +1040,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-directory"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "neohub-core",
  "serde",
@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-identity"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "neohub-core",
  "neosdk",
@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "neohub-server"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -2822,7 +2822,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "xtask"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "toml",
