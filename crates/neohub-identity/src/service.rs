@@ -69,11 +69,17 @@ impl IdentityService {
             .map_err(|_| IdentityError::Config("invalid session cookie config".to_owned()))?;
         let cipher = TokenCipher::new(&SecretString::new(config.master_key.expose()))
             .map_err(|_| IdentityError::Crypto)?;
+        let additional_root_ca_pem = (!config.neoid_ca_cert.is_empty()).then(|| {
+            let mut pem = config.neoid_ca_cert.expose().trim().as_bytes().to_vec();
+            pem.push(b'\n');
+            pem
+        });
         let http = HttpClientConfig {
             timeout: options.http_timeout,
             connect_timeout: options.http_timeout,
             user_agent_product: format!("neohub/{}", env!("CARGO_PKG_VERSION")),
             allow_loopback_http: config.allow_loopback_http,
+            additional_root_ca_pem,
             ..HttpClientConfig::default()
         };
         let mut neoid_config = NeoIdConfig::new(

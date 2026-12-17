@@ -21,6 +21,8 @@ pub struct IdentityConfig {
     pub cookie_secure: bool,
     /// Master key used to encrypt tokens at rest.
     pub master_key: Secret,
+    /// Optional PEM root CA for an internal NeoID endpoint.
+    pub neoid_ca_cert: Secret,
     /// Allow loopback HTTP to NeoID in development (never remote HTTP).
     pub allow_loopback_http: bool,
 }
@@ -37,6 +39,7 @@ impl IdentityConfig {
             organization: config.neoid.organization.clone(),
             cookie_secure: config.security.cookie_secure,
             master_key: config.master_key.clone(),
+            neoid_ca_cert: config.neoid.ca_cert.clone(),
             allow_loopback_http: !config.environment.is_production(),
         }
     }

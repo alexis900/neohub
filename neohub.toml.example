@@ -12,6 +12,8 @@ issuer = "http://localhost:4173"
 client_id = "neohub"
 client_secret = ""
 organization = "homelab"
+# Optional root CA PEM for an internal HTTPS NeoID (use NEOHUB_NEOID_CA_CERT or _FILE in deployments).
+ca_cert = ""
 
 [security]
 cookie_secure = false

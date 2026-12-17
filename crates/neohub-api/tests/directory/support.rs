@@ -37,6 +37,7 @@ pub(crate) fn make_app(pool: &PgPool) -> Router {
         organization: "homelab".to_owned(),
         cookie_secure: false,
         master_key: Secret::new("0123456789abcdef0123456789abcdef"),
+        neoid_ca_cert: Secret::default(),
         allow_loopback_http: true,
     };
     let identity = IdentityService::with_options(pool.clone(), config, IdentityOptions::default())

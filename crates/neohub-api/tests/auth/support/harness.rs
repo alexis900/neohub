@@ -40,6 +40,7 @@ pub(crate) fn identity_state(
         organization: ORGANIZATION.to_owned(),
         cookie_secure: secure,
         master_key: Secret::new("0123456789abcdef0123456789abcdef"),
+        neoid_ca_cert: Secret::default(),
         allow_loopback_http: true,
     };
     let identity =

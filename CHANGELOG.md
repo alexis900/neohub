@@ -12,6 +12,11 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 - Dependencia `neosdk` actualizada a `v0.3.1` (correcciones de auditoría de seguridad) y arnés
   `tools/neoserver-validation` fijado al mismo tag.
 
+### Fixed
+
+- `neoid.ca_cert` / `NEOHUB_NEOID_CA_CERT(_FILE)` permite confiar en la CA interna de NeoID al
+  construir el cliente OIDC, necesario para desplegar NeoHub con el issuer HTTPS interno.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

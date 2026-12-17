@@ -105,6 +105,9 @@ pub struct NeoIdConfig {
     /// Organization slug requested during authorization.
     #[serde(default = "default_neoid_organization")]
     pub organization: String,
+    /// Optional PEM root CA for an internal NeoID endpoint.
+    #[serde(default)]
+    pub ca_cert: Secret,
 }
 
 impl Default for NeoIdConfig {
@@ -114,6 +117,7 @@ impl Default for NeoIdConfig {
             client_id: default_neoid_client_id(),
             client_secret: Secret::default(),
             organization: default_neoid_organization(),
+            ca_cert: Secret::default(),
         }
     }
 }
@@ -318,6 +322,9 @@ impl Config {
         if let Some(value) = lookup("NEOHUB_NEOID_ORGANIZATION") {
             self.neoid.organization = value;
         }
+        if let Some(value) = lookup("NEOHUB_NEOID_CA_CERT") {
+            self.neoid.ca_cert = Secret::new(value);
+        }
         Ok(())
     }
 
@@ -464,6 +471,7 @@ url = "postgres://neohub:neohub@localhost:5432/neohub"
             .expect("overrides");
         assert_eq!(config.issuer, "https://hub.example.com");
         assert_eq!(config.listen.port(), 9090);
+        assert_eq!(config.neoid.ca_cert.expose(), "-----BEGIN CERTIFICATE-----");
     }
 
     #[test]
