@@ -53,6 +53,15 @@ NeoID a la que enlazan las vistas de aplicación y roles; no se copian formulari
 Los tests de consola usan Node 24 y pnpm 11.25.0 (`pnpm --dir web test`), con renderizado SSR de
 Vite, comprobaciones de teclado y axe.
 
+## Validación del contrato NeoServer
+
+El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de
+NeoSDK `v0.3.0` y prueba el contrato v1 contra un servidor simulado:
+
+```bash
+cargo test --manifest-path tools/neoserver-validation/Cargo.toml
+```
+
 ## Despliegue
 
 ```bash

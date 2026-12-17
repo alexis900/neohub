@@ -32,6 +32,8 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 - Tests web con renderizado SSR de Vite, comprobación de catálogos es/en, teclado, formularios sin
   primitivas de identidad y axe sin violaciones críticas ni serias.
 - Job `web` en CI con Node 24, pnpm 11.25.0, tests y build de producción con `VITE_BASE=/app/`.
+- Arnés `tools/neoserver-validation` que valida NeoHub H7 como consumidor de `neosdk-neoserver`
+  v1 (capabilities, bearer delegado, cursor, ETag/If-Match, idempotencia y `problem+json`).
 
 - Crate `neohub-identity`: RP OIDC confidencial con PKCE S256, `state` y `nonce` de un solo uso,
   JWKS con caché y refresco ante `kid` desconocido, validación RS256/`iss`/`aud`/`exp`/`iat` y
