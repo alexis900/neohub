@@ -33,7 +33,8 @@ services:
       NEOHUB_DATABASE_URL: postgres://neohub:neohub@db:5432/neohub
       NEOHUB_MASTER_KEY: ${NEOHUB_MASTER_KEY:?set NEOHUB_MASTER_KEY}
       NEOHUB_NEOID_CLIENT_SECRET_FILE: /run/secrets/neoid_client_secret
-      NEOHUB_ISSUER: ${NEOHUB_ISSUER:-http://localhost:18080}
+      NEOHUB_ISSUER: ${NEOHUB_ISSUER:-https://10.0.1.10:5173}
+      NEOHUB_COOKIE_SECURE: ${NEOHUB_COOKIE_SECURE:-true}
       NEOHUB_NEOID_ISSUER: ${NEOHUB_NEOID_ISSUER:-https://neoid.home.arpa}
       NEOHUB_NEOID_CA_CERT_FILE: /run/ca/myhomeca.crt
     volumes:
@@ -57,10 +58,12 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - "18080:8080"
+      - "5173:8443"
     volumes:
       - ./web/dist:/srv/app:ro
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${NEOHUB_TLS_CERT:?set NEOHUB_TLS_CERT}:/etc/caddy/tls/cert.crt:ro
+      - ${NEOHUB_TLS_KEY:?set NEOHUB_TLS_KEY}:/etc/caddy/tls/cert.key:ro
     depends_on:
       neohub:
         condition: service_healthy
