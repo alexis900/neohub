@@ -4,9 +4,9 @@
 instancias, comprueba su disponibilidad y documenta los contratos de integración entre ellas. No
 es un proveedor de identidad, ni un framework visual, ni una biblioteca compartida.
 
-- **Estado:** H0–H2 implementados (fundaciones, identidad OIDC y registro de aplicaciones);
-  cambios de H1/H2 en `[Unreleased]` de [CHANGELOG.md](CHANGELOG.md). El alcance completo está en
-  [Roadmap.md](Roadmap.md) y [docs/scope.md](docs/scope.md).
+- **Estado:** `0.2.0` (H1 y H2): identidad OIDC con sesión opaca sobre NeoSDK y registro de
+  aplicaciones con API y consola. El alcance completo está en [Roadmap.md](Roadmap.md) y
+  [docs/scope.md](docs/scope.md).
 - **Dominio previsto:** `hub.home.arpa` (pendiente de confirmar frente a `hub.homelab.arpa`).
 - **Licencia:** Apache-2.0.
 
