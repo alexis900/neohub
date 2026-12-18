@@ -36,6 +36,11 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
   de servicio (`#/applications/{id}/services/new`) e instancia
   (`#/applications/{id}/instances/new?service=…`) con `POST` y CSRF, catálogos ES/EN y pruebas de
   interacción, axe y build.
+- CRUD de aplicaciones en la consola: alta (`#/applications/new`, `POST /v1/applications`),
+  edición (`#/applications/{id}/edit`, `PUT` con `If-Match` tomado del `ETag` del detalle y
+  `slug` inmutable) y borrado con `ConfirmDialog` (`DELETE` con `If-Match`), visibles solo con
+  `neohub.app.manage`; errores traducidos para validación, conflicto, step-up y revisión
+  obsoleta.
 
 ### Changed
 

@@ -69,6 +69,11 @@ se muestran las URLs; con `neohub.service.manage` los estados vacíos enlazan a 
 (`#/applications/{id}/services/new` y `#/applications/{id}/instances/new?service=…`), que envían
 `POST /v1/services` y `POST /v1/instances` con el token CSRF.
 
+Con `neohub.app.manage`, el listado enlaza al alta (`#/applications/new`) y el detalle permite
+editar (`#/applications/{id}/edit`) y borrar con confirmación (`ConfirmDialog`). La edición y el
+borrado envían `If-Match` con el `ETag` recibido en `GET /v1/applications/{id}`; el `slug` es de
+solo lectura al editar.
+
 ## Validación del contrato NeoServer
 
 El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de

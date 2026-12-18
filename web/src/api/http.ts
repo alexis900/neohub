@@ -2,6 +2,7 @@ import type {
   ApiClient,
   ApplicationDetail,
   InstanceFilters,
+  NewApplicationInput,
   NewServiceInput,
   NewServiceInstanceInput,
   Page,
@@ -10,6 +11,7 @@ import type {
   ServiceInstance,
   Session,
   Application,
+  UpdateApplicationInput,
 } from './types.js';
 import { ApiError } from './types.js';
 
@@ -85,8 +87,36 @@ export const httpClient: ApiClient = {
   listApplications(filters) {
     return json<Page<Application>>(`/v1/applications${queryString(filters)}`);
   },
-  getApplication(id) {
-    return json<ApplicationDetail>(`/v1/applications/${encodeURIComponent(id)}`);
+  async getApplication(id) {
+    const response = await request(`/v1/applications/${encodeURIComponent(id)}`);
+    if (!response.ok) {
+      throw new ApiError(response.status, await problemType(response));
+    }
+    const detail = (await response.json()) as ApplicationDetail;
+    const etag = response.headers.get('ETag');
+    return etag ? { ...detail, revision: etag } : detail;
+  },
+  createApplication(input: NewApplicationInput) {
+    return json<Application>('/v1/applications', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  updateApplication(id: string, revision: string, input: UpdateApplicationInput) {
+    return json<Application>(`/v1/applications/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'If-Match': revision },
+      body: JSON.stringify(input),
+    });
+  },
+  async deleteApplication(id: string, revision: string) {
+    const response = await request(`/v1/applications/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'If-Match': revision },
+    });
+    if (!response.ok) {
+      throw new ApiError(response.status, await problemType(response));
+    }
   },
   listServices(filters?: ServiceFilters) {
     return json<Page<Service>>(`/v1/services${queryString(filters)}`);

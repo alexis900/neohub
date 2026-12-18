@@ -48,6 +48,26 @@ export type Installation = {
 export type ApplicationDetail = Application & {
   releases: Release[];
   installations: Installation[];
+  /** ETag returned by the API for the last GET; used as `If-Match` on updates. */
+  revision?: string;
+};
+
+export type NewApplicationInput = {
+  slug: string;
+  name: string;
+  summary?: string;
+  description_md?: string;
+  homepage_url?: string;
+  docs_url?: string;
+  icon_url?: string;
+  status?: Exclude<ApplicationStatus, 'installed'>;
+  neoid_application_slug?: string;
+  distribution_package?: string;
+  labels?: string[];
+};
+
+export type UpdateApplicationInput = Omit<NewApplicationInput, 'slug'> & {
+  slug?: string;
 };
 
 export type ServiceKind = 'api' | 'web' | 'worker' | 'oidc' | 'proxy';
@@ -151,6 +171,13 @@ export type ApiClient = {
   logout(): Promise<string | null>;
   listApplications(filters?: ApplicationFilters): Promise<Page<Application>>;
   getApplication(id: string): Promise<ApplicationDetail>;
+  createApplication(input: NewApplicationInput): Promise<Application>;
+  updateApplication(
+    id: string,
+    revision: string,
+    input: UpdateApplicationInput,
+  ): Promise<Application>;
+  deleteApplication(id: string, revision: string): Promise<void>;
   listServices(filters?: ServiceFilters): Promise<Page<Service>>;
   listInstances(filters?: InstanceFilters): Promise<Page<ServiceInstance>>;
   createService(input: NewServiceInput): Promise<Service>;

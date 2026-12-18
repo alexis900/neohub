@@ -4,6 +4,7 @@ import type {
   ApplicationDetail,
   ApplicationFilters,
   InstanceFilters,
+  NewApplicationInput,
   NewServiceInput,
   NewServiceInstanceInput,
   Page,
@@ -11,7 +12,9 @@ import type {
   ServiceFilters,
   ServiceInstance,
   Session,
+  UpdateApplicationInput,
 } from './types.js';
+import { ApiError } from './types.js';
 
 const applications: ApplicationDetail[] = [
   {
@@ -81,6 +84,11 @@ const applications: ApplicationDetail[] = [
     installations: [],
   },
 ];
+
+const revisions = new Map<string, string>([
+  ['01900000-0000-7000-8000-000000000001', '"1"'],
+  ['01900000-0000-7000-8000-000000000002', '"1"'],
+]);
 
 const services: Service[] = [
   {
@@ -203,7 +211,86 @@ export const mockClient: ApiClient = {
   async getApplication(id) {
     const found = applications.find((item) => item.id === id || item.slug === id);
     if (!found) throw new Error('not found');
-    return found;
+    return { ...found, revision: revisions.get(found.id) ?? '"1"' };
+  },
+  async createApplication(input: NewApplicationInput) {
+    if (applications.some((item) => item.slug === input.slug)) {
+      throw new ApiError(409, 'urn:neohub:conflict');
+    }
+    const now = new Date().toISOString();
+    const id = `mock-app-${applications.length + 1}`;
+    const created: ApplicationDetail = {
+      id,
+      slug: input.slug,
+      name: input.name,
+      summary: input.summary ?? '',
+      description_md: input.description_md ?? '',
+      homepage_url: input.homepage_url?.trim() || null,
+      docs_url: input.docs_url?.trim() || null,
+      icon_url: input.icon_url?.trim() || null,
+      status: input.status ?? 'draft',
+      installed: false,
+      owner_organization_id: session.organization.id,
+      neoid_application_slug: input.neoid_application_slug?.trim() || null,
+      distribution_package: input.distribution_package?.trim() || null,
+      labels: input.labels ?? [],
+      created_at: now,
+      updated_at: now,
+      releases: [],
+      installations: [],
+    };
+    applications.push(created);
+    revisions.set(id, '"1"');
+    return created;
+  },
+  async updateApplication(id: string, revision: string, input: UpdateApplicationInput) {
+    const index = applications.findIndex((item) => item.id === id);
+    if (index < 0) throw new ApiError(404, 'urn:neohub:not-found');
+    if ((revisions.get(id) ?? '"1"') !== revision) {
+      throw new ApiError(412, 'urn:neohub:precondition-failed');
+    }
+    const current = applications[index]!;
+    const updated: ApplicationDetail = {
+      ...current,
+      name: input.name ?? current.name,
+      summary: input.summary ?? current.summary,
+      description_md: input.description_md ?? current.description_md,
+      homepage_url:
+        input.homepage_url !== undefined
+          ? input.homepage_url.trim() || null
+          : current.homepage_url,
+      docs_url:
+        input.docs_url !== undefined ? input.docs_url.trim() || null : current.docs_url,
+      icon_url:
+        input.icon_url !== undefined ? input.icon_url.trim() || null : current.icon_url,
+      status: input.status ?? current.status,
+      neoid_application_slug:
+        input.neoid_application_slug !== undefined
+          ? input.neoid_application_slug.trim() || null
+          : current.neoid_application_slug,
+      distribution_package:
+        input.distribution_package !== undefined
+          ? input.distribution_package.trim() || null
+          : current.distribution_package,
+      labels: input.labels ?? current.labels,
+      updated_at: new Date().toISOString(),
+    };
+    applications[index] = updated;
+    const previous = Number.parseInt((revisions.get(id) ?? '"1"').replaceAll('"', ''), 10) || 1;
+    revisions.set(id, `"${previous + 1}"`);
+    return updated;
+  },
+  async deleteApplication(id: string, revision: string) {
+    const index = applications.findIndex((item) => item.id === id);
+    if (index < 0) throw new ApiError(404, 'urn:neohub:not-found');
+    if ((revisions.get(id) ?? '"1"') !== revision) {
+      throw new ApiError(412, 'urn:neohub:precondition-failed');
+    }
+    if ((applications[index]?.installations.length ?? 0) > 0) {
+      throw new ApiError(409, 'urn:neohub:conflict');
+    }
+    applications.splice(index, 1);
+    revisions.delete(id);
   },
   async listServices(filters: ServiceFilters = {}) {
     const page = services.filter((item) => {

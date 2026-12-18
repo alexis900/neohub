@@ -1,6 +1,8 @@
 export type WorkspaceRoute =
   | { name: 'applications' }
+  | { name: 'new-application' }
   | { name: 'application'; id: string }
+  | { name: 'edit-application'; id: string }
   | { name: 'account' }
   | { name: 'new-service'; id: string }
   | { name: 'new-instance'; id: string; serviceId: string | null };
@@ -38,8 +40,16 @@ function parseApplicationSubroute(
   return null;
 }
 
+function editApplicationIdFromHash(hash: string): string | null {
+  const match = /^#\/applications\/([^/?#]+)\/edit\/?$/.exec(hash.split('?', 2)[0] ?? '');
+  return match?.[1] ? decodeSegment(match[1]) : null;
+}
+
 export function routeFromHash(hash: string): WorkspaceRoute {
   if (/^#\/account\/?$/.test(hash)) return { name: 'account' };
+  if (/^#\/applications\/new\/?$/.test(hash)) return { name: 'new-application' };
+  const editId = editApplicationIdFromHash(hash);
+  if (editId) return { name: 'edit-application', id: editId };
   const subroute = parseApplicationSubroute(hash);
   if (subroute?.kind === 'new-service') {
     return { name: 'new-service', id: subroute.id };
