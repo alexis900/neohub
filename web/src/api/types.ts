@@ -50,6 +50,57 @@ export type ApplicationDetail = Application & {
   installations: Installation[];
 };
 
+export type ServiceKind = 'api' | 'web' | 'worker' | 'oidc' | 'proxy';
+export type Capability = 'health' | 'meta' | 'openapi' | 'catalog';
+
+export type Service = {
+  id: string;
+  application_id: string;
+  application_slug: string;
+  key: string;
+  kind: ServiceKind;
+  name: string;
+  description: string;
+  capabilities: Capability[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type ServiceInstance = {
+  id: string;
+  service_id: string;
+  application_id: string;
+  installation_id: string;
+  environment_id: string;
+  environment_key: string;
+  environment_name: string;
+  base_url: string;
+  status: 'active' | 'retired';
+  version_detected: string | null;
+  last_seen_at: string | null;
+  labels: string[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type NewServiceInput = {
+  application_id: string;
+  key: string;
+  kind: ServiceKind;
+  name: string;
+  description?: string;
+  capabilities: Capability[];
+};
+
+export type NewServiceInstanceInput = {
+  service_id: string;
+  installation_id: string;
+  base_url: string;
+  status?: 'active' | 'retired';
+  version_detected?: string;
+  labels?: string[];
+};
+
 export type Page<T> = {
   items: T[];
   next_cursor: string | null;
@@ -59,6 +110,26 @@ export type ApplicationFilters = {
   q?: string;
   status?: string;
   label?: string;
+  cursor?: string;
+  limit?: number;
+};
+
+export type ServiceFilters = {
+  application_id?: string;
+  kind?: ServiceKind;
+  environment?: string;
+  q?: string;
+  cursor?: string;
+  limit?: number;
+};
+
+export type InstanceFilters = {
+  application_id?: string;
+  service_id?: string;
+  kind?: ServiceKind;
+  environment?: string;
+  environment_id?: string;
+  status?: 'active' | 'retired';
   cursor?: string;
   limit?: number;
 };
@@ -80,6 +151,10 @@ export type ApiClient = {
   logout(): Promise<string | null>;
   listApplications(filters?: ApplicationFilters): Promise<Page<Application>>;
   getApplication(id: string): Promise<ApplicationDetail>;
+  listServices(filters?: ServiceFilters): Promise<Page<Service>>;
+  listInstances(filters?: InstanceFilters): Promise<Page<ServiceInstance>>;
+  createService(input: NewServiceInput): Promise<Service>;
+  createInstance(input: NewServiceInstanceInput): Promise<ServiceInstance>;
 };
 
 /** Typed API failure carrying the HTTP status and problem type. */

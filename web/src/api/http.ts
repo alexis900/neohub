@@ -1,8 +1,13 @@
 import type {
   ApiClient,
   ApplicationDetail,
-  ApplicationFilters,
+  InstanceFilters,
+  NewServiceInput,
+  NewServiceInstanceInput,
   Page,
+  Service,
+  ServiceFilters,
+  ServiceInstance,
   Session,
   Application,
 } from './types.js';
@@ -55,7 +60,7 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-function queryString(filters: ApplicationFilters = {}): string {
+function queryString(filters: Record<string, unknown> = {}): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== null && String(value).trim() !== '') {
@@ -82,5 +87,23 @@ export const httpClient: ApiClient = {
   },
   getApplication(id) {
     return json<ApplicationDetail>(`/v1/applications/${encodeURIComponent(id)}`);
+  },
+  listServices(filters?: ServiceFilters) {
+    return json<Page<Service>>(`/v1/services${queryString(filters)}`);
+  },
+  listInstances(filters?: InstanceFilters) {
+    return json<Page<ServiceInstance>>(`/v1/instances${queryString(filters)}`);
+  },
+  createService(input: NewServiceInput) {
+    return json<Service>('/v1/services', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  createInstance(input: NewServiceInstanceInput) {
+    return json<ServiceInstance>('/v1/instances', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
   },
 };

@@ -63,6 +63,12 @@ La cabecera usa `AccountMenu` de NeoUI con el nombre y correo de la sesión, acc
 el perfil se gestionan en NeoID; el cierre de sesión pide a `POST /v1/auth/logout` la respuesta
 JSON para navegar a `logout_url`.
 
+El detalle de aplicación incluye la sección de servicios e instancias (`neohub.service.read`):
+tipo, capacidades traducidas, entorno, URL, estado y versión detectada. Sin permiso de lectura no
+se muestran las URLs; con `neohub.service.manage` los estados vacíos enlazan a las altas
+(`#/applications/{id}/services/new` y `#/applications/{id}/instances/new?service=…`), que envían
+`POST /v1/services` y `POST /v1/instances` con el token CSRF.
+
 ## Validación del contrato NeoServer
 
 El arnés de `tools/neoserver-validation` compila `neohub-core` y la feature mínima `neoserver` de

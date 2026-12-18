@@ -54,6 +54,54 @@ body {
   margin-bottom: var(--neo-space-4);
 }
 
+.neohub-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--neo-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.neohub-service {
+  padding: var(--neo-space-4);
+  border: 1px solid var(--neo-border-default);
+  border-radius: var(--neo-radius-md);
+  background: var(--neo-surface-raised);
+}
+
+.neohub-service__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--neo-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.neohub-service__header h3 {
+  margin: 0;
+}
+
+.neohub-service__key,
+.neohub-service__description {
+  margin: var(--neo-space-1) 0 0;
+  color: var(--neo-text-muted);
+}
+
+.neohub-service__actions {
+  margin-top: var(--neo-space-3);
+}
+
+.neohub-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.neohub-fieldset legend {
+  margin-bottom: var(--neo-space-2);
+  font-weight: 600;
+}
+
 code {
   font-family: var(--neo-font-mono);
   font-size: var(--neo-font-size-sm);

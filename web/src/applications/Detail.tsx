@@ -13,9 +13,17 @@ import {
   Tag,
   type TableColumn,
 } from '@neoui/react';
-import type { ApiClient, ApplicationDetail, Installation, Release } from '../api/types.js';
+import type {
+  ApiClient,
+  ApplicationDetail,
+  Installation,
+  Release,
+  Service,
+  ServiceInstance,
+} from '../api/types.js';
 import { useI18n } from '../i18n.js';
 import { neoidConsoleUrl } from './links.js';
+import { ServicesSection } from './ServicesSection.js';
 import { InstallationStatusBadge, StatusBadge } from './StatusBadge.js';
 
 export type DetailState = {
@@ -54,7 +62,24 @@ export function ApplicationDetailView({
   error,
   neoidUrl,
   onRetry,
-}: DetailState & { neoidUrl: string; onRetry?: () => void }) {
+  services = [],
+  instances = [],
+  servicesLoading = false,
+  servicesError = false,
+  canReadServices = true,
+  canManageServices = false,
+  onRetryServices,
+}: DetailState & {
+  neoidUrl: string;
+  onRetry?: () => void;
+  services?: Service[] | null;
+  instances?: ServiceInstance[] | null;
+  servicesLoading?: boolean;
+  servicesError?: boolean;
+  canReadServices?: boolean;
+  canManageServices?: boolean;
+  onRetryServices?: () => void;
+}) {
   const { t, locale } = useI18n();
   if (loading && !detail) {
     return <LoadingState label={t('detail.loading')} />;
@@ -278,21 +303,42 @@ export function ApplicationDetailView({
           />
         )}
       </Card>
+      <ServicesSection
+        applicationId={detail.id}
+        services={services}
+        instances={instances}
+        loading={servicesLoading}
+        error={servicesError}
+        canRead={canReadServices}
+        canManage={canManageServices}
+        onRetry={onRetryServices}
+      />
     </Stack>
   );
 }
+
+type ServicesState = {
+  services: Service[] | null;
+  instances: ServiceInstance[] | null;
+  loading: boolean;
+  error: boolean;
+};
 
 export function ApplicationDetailPage({
   client,
   id,
   neoidUrl,
   initialDetail,
+  canReadServices = true,
+  canManageServices = false,
 }: {
-  client: Pick<ApiClient, 'getApplication'>;
+  client: Pick<ApiClient, 'getApplication' | 'listServices' | 'listInstances'>;
   id: string;
   neoidUrl: string;
   /** Optional preloaded detail for server rendering and tests. */
   initialDetail?: ApplicationDetail;
+  canReadServices?: boolean;
+  canManageServices?: boolean;
 }) {
   const [state, setState] = useState<DetailState>({
     detail: initialDetail ?? null,
@@ -300,6 +346,13 @@ export function ApplicationDetailPage({
     error: false,
   });
   const [reload, setReload] = useState(0);
+  const [servicesState, setServicesState] = useState<ServicesState>({
+    services: null,
+    instances: null,
+    loading: canReadServices,
+    error: false,
+  });
+  const [servicesReload, setServicesReload] = useState(0);
 
   useEffect(() => {
     if (initialDetail) return;
@@ -320,11 +373,52 @@ export function ApplicationDetailPage({
     };
   }, [client, id, reload, initialDetail]);
 
+  useEffect(() => {
+    if (!canReadServices) {
+      setServicesState({ services: null, instances: null, loading: false, error: false });
+      return;
+    }
+    let active = true;
+    setServicesState((current) => ({ ...current, loading: true, error: false }));
+    Promise.all([
+      client.listServices({ application_id: id, limit: 100 }),
+      client.listInstances({ application_id: id, limit: 100 }),
+    ])
+      .then(([servicesPage, instancesPage]) => {
+        if (!active) return;
+        setServicesState({
+          services: servicesPage.items,
+          instances: instancesPage.items,
+          loading: false,
+          error: false,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setServicesState({
+          services: null,
+          instances: null,
+          loading: false,
+          error: true,
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, id, canReadServices, servicesReload]);
+
   return (
     <ApplicationDetailView
       {...state}
       neoidUrl={neoidUrl}
       onRetry={() => setReload((value) => value + 1)}
+      services={servicesState.services}
+      instances={servicesState.instances}
+      servicesLoading={servicesState.loading}
+      servicesError={servicesState.error}
+      canReadServices={canReadServices}
+      canManageServices={canManageServices}
+      onRetryServices={() => setServicesReload((value) => value + 1)}
     />
   );
 }

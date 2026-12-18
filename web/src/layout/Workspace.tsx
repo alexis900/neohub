@@ -8,6 +8,8 @@ import { useHashRoute } from '../app/useHashRoute.js';
 import { ApplicationDetailPage } from '../applications/Detail.js';
 import { ApplicationsPage } from '../applications/List.js';
 import { useI18n } from '../i18n.js';
+import { InstanceFormPage } from '../services/InstanceFormPage.js';
+import { ServiceFormPage } from '../services/ServiceFormPage.js';
 import { WorkspaceHeader } from './WorkspaceHeader.js';
 import { WorkspaceSidebar } from './WorkspaceSidebar.js';
 
@@ -27,7 +29,13 @@ export function Workspace({
   const { t } = useI18n();
   const hash = useHashRoute();
   const route = routeFromHash(hash);
-  const selectedId = route.name === 'application' ? route.id : null;
+  const selectedId =
+    route.name === 'application' || route.name === 'new-service' || route.name === 'new-instance'
+      ? route.id
+      : null;
+  const accountActive = route.name === 'account';
+  const canReadServices = session.permissions.includes('neohub.service.read');
+  const canManageServices = session.permissions.includes('neohub.service.manage');
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -57,6 +65,10 @@ export function Workspace({
     window.location.hash = '#/account';
   }
 
+  function openApplication(id: string) {
+    window.location.hash = `#/applications/${encodeURIComponent(id)}`;
+  }
+
   return (
     <>
       <SkipLink>{t('app.skip-link')}</SkipLink>
@@ -76,7 +88,7 @@ export function Workspace({
         sidebar={
           <WorkspaceSidebar
             selectedId={selectedId}
-            accountActive={route.name === 'account'}
+            accountActive={accountActive}
           />
         }
       >
@@ -96,11 +108,29 @@ export function Workspace({
             onSignOut={() => void signOut()}
             signingOut={signingOut}
           />
+        ) : route.name === 'new-service' ? (
+          <ServiceFormPage
+            client={client}
+            applicationId={route.id}
+            onDone={() => openApplication(route.id)}
+            onCancel={() => openApplication(route.id)}
+          />
+        ) : route.name === 'new-instance' ? (
+          <InstanceFormPage
+            client={client}
+            applicationId={route.id}
+            initialServiceId={route.serviceId}
+            canManageServices={canManageServices}
+            onDone={() => openApplication(route.id)}
+            onCancel={() => openApplication(route.id)}
+          />
         ) : selectedId ? (
           <ApplicationDetailPage
             client={client}
             id={selectedId}
             neoidUrl={neoidUrl}
+            canReadServices={canReadServices}
+            canManageServices={canManageServices}
           />
         ) : (
           <ApplicationsPage client={client} neoidUrl={neoidUrl} />
