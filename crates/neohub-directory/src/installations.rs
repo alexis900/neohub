@@ -304,7 +304,10 @@ impl DirectoryService {
         .bind(organization_id)
         .bind(expected_revision)
         .execute(&self.pool)
-        .await?;
+        .await
+        .map_err(|error| {
+            crate::service::map_db_error(error, "installation has service instances")
+        })?;
         if result.rows_affected() == 0 {
             return Err(DirectoryError::PreconditionFailed);
         }
