@@ -71,10 +71,9 @@ impl ServicesService {
     pub async fn create_instance(
         &self,
         organization_id: &str,
-        service_id: Uuid,
         input: &NewServiceInstance,
     ) -> Result<ServiceInstance, ServicesError> {
-        let service = self.load_service(organization_id, service_id).await?;
+        let service = self.load_service(organization_id, input.service_id).await?;
         let base_url = normalize_base_url(&input.base_url)
             .map_err(|error| ServicesError::Validation(vec![error]))?;
         let status = normalize_instance_status(input.status.as_deref())
@@ -104,7 +103,7 @@ impl ServicesService {
         );
         let row = sqlx::query_as::<_, ServiceInstanceRow>(&sql)
             .bind(Uuid::now_v7())
-            .bind(service_id)
+            .bind(input.service_id)
             .bind(input.installation_id)
             .bind(&base_url)
             .bind(&status)

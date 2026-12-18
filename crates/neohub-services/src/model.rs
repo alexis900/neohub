@@ -228,6 +228,8 @@ pub struct UpdateService {
 /// New service instance payload.
 #[derive(Debug, Clone, Deserialize)]
 pub struct NewServiceInstance {
+    /// Owning service.
+    pub service_id: Uuid,
     /// Installation where the service runs.
     pub installation_id: Uuid,
     /// Service endpoint URL.

@@ -299,6 +299,146 @@ pub fn openapi_document() -> Value {
                         "500": {"$ref": "#/components/responses/Internal"}
                     }
                 }
+            },
+            "/v1/services": {
+                "get": {
+                    "summary": "List services with application, kind, environment, text and cursor filters",
+                    "parameters": [
+                        {"name": "application_id", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+                        {"name": "kind", "in": "query", "schema": {"type": "string", "enum": ["api", "web", "worker", "oidc", "proxy"]}},
+                        {"name": "environment", "in": "query", "schema": {"type": "string"}},
+                        {"name": "q", "in": "query", "schema": {"type": "string"}},
+                        {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+                        {"name": "cursor", "in": "query", "schema": {"type": "string"}}
+                    ],
+                    "responses": with_success(
+                        protected(&["401", "403", "422", "500"]),
+                        "Service page",
+                        Some("ServicePage"),
+                        false
+                    )
+                },
+                "post": {
+                    "summary": "Create a service",
+                    "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NewService"}}}},
+                    "responses": {
+                        "201": {"description": "Service created", "headers": {"ETag": {"schema": {"type": "string"}}, "Location": {"schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Service"}}}},
+                        "400": {"$ref": "#/components/responses/InvalidRequest"},
+                        "401": {"$ref": "#/components/responses/Unauthorized"},
+                        "403": {"$ref": "#/components/responses/Forbidden"},
+                        "404": {"$ref": "#/components/responses/NotFound"},
+                        "409": {"$ref": "#/components/responses/Conflict"},
+                        "422": {"$ref": "#/components/responses/Validation"},
+                        "500": {"$ref": "#/components/responses/Internal"}
+                    }
+                }
+            },
+            "/v1/services/{id}": {
+                "get": {
+                    "summary": "Get a service",
+                    "parameters": path_parameter(),
+                    "responses": with_success(
+                        protected(&["401", "403", "404", "500"]),
+                        "Service",
+                        Some("Service"),
+                        true
+                    )
+                },
+                "put": {
+                    "summary": "Update a service",
+                    "parameters": path_parameter(),
+                    "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateService"}}}},
+                    "responses": with_success(
+                        protected(&["401", "403", "404", "409", "412", "422", "428", "500"]),
+                        "Service updated",
+                        Some("Service"),
+                        true
+                    )
+                },
+                "delete": {
+                    "summary": "Delete a service and its instances",
+                    "parameters": path_parameter(),
+                    "responses": {
+                        "204": {"description": "Service deleted"},
+                        "401": {"$ref": "#/components/responses/Unauthorized"},
+                        "403": {"$ref": "#/components/responses/Forbidden"},
+                        "404": {"$ref": "#/components/responses/NotFound"},
+                        "412": {"$ref": "#/components/responses/PreconditionFailed"},
+                        "428": {"$ref": "#/components/responses/PreconditionRequired"},
+                        "500": {"$ref": "#/components/responses/Internal"}
+                    }
+                }
+            },
+            "/v1/instances": {
+                "get": {
+                    "summary": "List service instances with filters and cursor pagination",
+                    "parameters": [
+                        {"name": "application_id", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+                        {"name": "service_id", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+                        {"name": "kind", "in": "query", "schema": {"type": "string", "enum": ["api", "web", "worker", "oidc", "proxy"]}},
+                        {"name": "environment", "in": "query", "schema": {"type": "string"}},
+                        {"name": "environment_id", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+                        {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["active", "retired"]}},
+                        {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+                        {"name": "cursor", "in": "query", "schema": {"type": "string"}}
+                    ],
+                    "responses": with_success(
+                        protected(&["401", "403", "422", "500"]),
+                        "Service instance page",
+                        Some("ServiceInstancePage"),
+                        false
+                    )
+                },
+                "post": {
+                    "summary": "Create a service instance",
+                    "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NewServiceInstance"}}}},
+                    "responses": {
+                        "201": {"description": "Service instance created", "headers": {"ETag": {"schema": {"type": "string"}}, "Location": {"schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ServiceInstance"}}}},
+                        "400": {"$ref": "#/components/responses/InvalidRequest"},
+                        "401": {"$ref": "#/components/responses/Unauthorized"},
+                        "403": {"$ref": "#/components/responses/Forbidden"},
+                        "404": {"$ref": "#/components/responses/NotFound"},
+                        "409": {"$ref": "#/components/responses/Conflict"},
+                        "422": {"$ref": "#/components/responses/Validation"},
+                        "500": {"$ref": "#/components/responses/Internal"}
+                    }
+                }
+            },
+            "/v1/instances/{id}": {
+                "get": {
+                    "summary": "Get a service instance",
+                    "parameters": path_parameter(),
+                    "responses": with_success(
+                        protected(&["401", "403", "404", "500"]),
+                        "Service instance",
+                        Some("ServiceInstance"),
+                        true
+                    )
+                },
+                "put": {
+                    "summary": "Update a service instance",
+                    "parameters": path_parameter(),
+                    "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateServiceInstance"}}}},
+                    "responses": with_success(
+                        protected(&["401", "403", "404", "409", "412", "422", "428", "500"]),
+                        "Service instance updated",
+                        Some("ServiceInstance"),
+                        true
+                    )
+                },
+                "delete": {
+                    "summary": "Delete a service instance",
+                    "parameters": path_parameter(),
+                    "responses": {
+                        "204": {"description": "Service instance deleted"},
+                        "401": {"$ref": "#/components/responses/Unauthorized"},
+                        "403": {"$ref": "#/components/responses/Forbidden"},
+                        "404": {"$ref": "#/components/responses/NotFound"},
+                        "412": {"$ref": "#/components/responses/PreconditionFailed"},
+                        "428": {"$ref": "#/components/responses/PreconditionRequired"},
+                        "500": {"$ref": "#/components/responses/Internal"}
+                    }
+                }
             }
         },
         "components": {
@@ -333,7 +473,15 @@ pub fn openapi_document() -> Value {
                 "Installation": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}, "application_id": {"type": "string", "format": "uuid"}, "environment_id": {"type": "string", "format": "uuid"}, "environment_key": {"type": "string"}, "environment_name": {"type": "string"}, "organization_ref": {"type": "string"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "installed_version": {"type": ["string", "null"]}, "installed_at": {"type": "string"}, "created_at": {"type": "string"}, "updated_at": {"type": "string"}}},
                 "InstallationPage": {"type": "object", "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/Installation"}}, "next_cursor": {"type": ["string", "null"]}}},
                 "NewInstallation": {"type": "object", "required": ["application_id", "base_url"], "properties": {"application_id": {"type": "string", "format": "uuid"}, "environment_id": {"type": "string", "format": "uuid"}, "environment": {"type": "string"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "installed_version": {"type": "string"}}},
-                "UpdateInstallation": {"type": "object", "properties": {"environment_id": {"type": "string", "format": "uuid"}, "environment": {"type": "string"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "installed_version": {"type": "string"}}}
+                "UpdateInstallation": {"type": "object", "properties": {"environment_id": {"type": "string", "format": "uuid"}, "environment": {"type": "string"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "installed_version": {"type": "string"}}},
+                "Service": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}, "application_id": {"type": "string", "format": "uuid"}, "application_slug": {"type": "string"}, "key": {"type": "string"}, "kind": {"type": "string", "enum": ["api", "web", "worker", "oidc", "proxy"]}, "name": {"type": "string"}, "description": {"type": "string"}, "capabilities": {"type": "array", "items": {"type": "string", "enum": ["health", "meta", "openapi", "catalog"]}}, "created_at": {"type": "string"}, "updated_at": {"type": "string"}}},
+                "ServicePage": {"type": "object", "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/Service"}}, "next_cursor": {"type": ["string", "null"]}}},
+                "NewService": {"type": "object", "required": ["application_id", "key", "kind", "name"], "properties": {"application_id": {"type": "string", "format": "uuid"}, "key": {"type": "string"}, "kind": {"type": "string", "enum": ["api", "web", "worker", "oidc", "proxy"]}, "name": {"type": "string"}, "description": {"type": "string"}, "capabilities": {"type": "array", "items": {"type": "string", "enum": ["health", "meta", "openapi", "catalog"]}}}},
+                "UpdateService": {"type": "object", "properties": {"key": {"type": "string"}, "kind": {"type": "string", "enum": ["api", "web", "worker", "oidc", "proxy"]}, "name": {"type": "string"}, "description": {"type": "string"}, "capabilities": {"type": "array", "items": {"type": "string", "enum": ["health", "meta", "openapi", "catalog"]}}}},
+                "ServiceInstance": {"type": "object", "properties": {"id": {"type": "string", "format": "uuid"}, "service_id": {"type": "string", "format": "uuid"}, "application_id": {"type": "string", "format": "uuid"}, "installation_id": {"type": "string", "format": "uuid"}, "environment_id": {"type": "string", "format": "uuid"}, "environment_key": {"type": "string"}, "environment_name": {"type": "string"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "version_detected": {"type": ["string", "null"]}, "last_seen_at": {"type": ["string", "null"]}, "labels": {"type": "array", "items": {"type": "string"}}, "created_at": {"type": "string"}, "updated_at": {"type": "string"}}},
+                "ServiceInstancePage": {"type": "object", "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/ServiceInstance"}}, "next_cursor": {"type": ["string", "null"]}}},
+                "NewServiceInstance": {"type": "object", "required": ["service_id", "installation_id", "base_url"], "properties": {"service_id": {"type": "string", "format": "uuid"}, "installation_id": {"type": "string", "format": "uuid"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "version_detected": {"type": "string"}, "labels": {"type": "array", "items": {"type": "string"}}}},
+                "UpdateServiceInstance": {"type": "object", "properties": {"installation_id": {"type": "string", "format": "uuid"}, "base_url": {"type": "string"}, "status": {"type": "string", "enum": ["active", "retired"]}, "version_detected": {"type": "string"}, "labels": {"type": "array", "items": {"type": "string"}}}}
             }
         }
     })

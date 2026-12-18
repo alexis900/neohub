@@ -125,6 +125,26 @@ pub(crate) async fn read_session(pool: &PgPool, org_id: &str) -> Session {
     create_session(pool, org_id, &["neohub.app.read"], 2, 60).await
 }
 
+pub(crate) async fn service_manage_session(pool: &PgPool, org_id: &str) -> Session {
+    create_session(
+        pool,
+        org_id,
+        &[
+            "neohub.app.read",
+            "neohub.app.manage",
+            "neohub.service.read",
+            "neohub.service.manage",
+        ],
+        2,
+        60,
+    )
+    .await
+}
+
+pub(crate) async fn service_read_session(pool: &PgPool, org_id: &str) -> Session {
+    create_session(pool, org_id, &["neohub.service.read"], 2, 60).await
+}
+
 pub(crate) async fn send(
     app: &Router,
     method: Method,
