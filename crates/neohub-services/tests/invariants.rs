@@ -126,8 +126,8 @@ async fn application_with_two_services_and_three_instances() {
     let api_homelab = service_catalogue
         .create_instance(
             &org,
-            api.id,
             &NewServiceInstance {
+                service_id: api.id,
                 installation_id: homelab,
                 base_url: "https://app.example.test/api".to_owned(),
                 status: None,
@@ -143,8 +143,8 @@ async fn application_with_two_services_and_three_instances() {
     let web_homelab = service_catalogue
         .create_instance(
             &org,
-            web.id,
             &NewServiceInstance {
+                service_id: web.id,
                 installation_id: homelab,
                 base_url: "https://app.example.test/".to_owned(),
                 status: Some("active".to_owned()),
@@ -157,8 +157,8 @@ async fn application_with_two_services_and_three_instances() {
     let web_lab = service_catalogue
         .create_instance(
             &org,
-            web.id,
             &NewServiceInstance {
+                service_id: web.id,
                 installation_id: laboratory,
                 base_url: "https://lab.example.test/".to_owned(),
                 status: Some("retired".to_owned()),
@@ -377,8 +377,8 @@ async fn unknown_capability_and_duplicate_key_are_rejected() {
     let invalid_url = service_catalogue
         .create_instance(
             &org,
-            created.id,
             &NewServiceInstance {
+                service_id: created.id,
                 installation_id: Uuid::now_v7(),
                 base_url: "https://app.example.test/?token=1".to_owned(),
                 status: None,
@@ -460,8 +460,8 @@ async fn services_and_instances_are_scoped_to_organization_and_application() {
     let wrong_application = service_catalogue
         .create_instance(
             &org,
-            created.id,
             &NewServiceInstance {
+                service_id: created.id,
                 installation_id: other_installation,
                 base_url: "https://app.example.test/api".to_owned(),
                 status: None,
@@ -479,8 +479,8 @@ async fn services_and_instances_are_scoped_to_organization_and_application() {
     let foreign = service_catalogue
         .create_instance(
             &org,
-            created.id,
             &NewServiceInstance {
+                service_id: created.id,
                 installation_id: foreign_installation,
                 base_url: "https://app.example.test/api".to_owned(),
                 status: None,
@@ -495,8 +495,8 @@ async fn services_and_instances_are_scoped_to_organization_and_application() {
     let instance = service_catalogue
         .create_instance(
             &org,
-            created.id,
             &NewServiceInstance {
+                service_id: created.id,
                 installation_id: installation,
                 base_url: "https://app.example.test/api".to_owned(),
                 status: None,

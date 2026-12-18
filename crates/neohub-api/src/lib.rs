@@ -1,8 +1,11 @@
 //! HTTP surface: health, readiness, metrics, authentication and problem+json.
 
+#![recursion_limit = "256"]
+
 mod auth;
 mod directory;
 mod openapi;
+mod services;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -370,6 +373,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/auth/session", get(auth::session))
         .route("/v1/auth/logout", post(auth::logout))
         .merge(directory::routes(&state))
+        .merge(services::routes(&state))
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(
             state.clone(),

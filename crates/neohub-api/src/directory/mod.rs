@@ -4,7 +4,7 @@ mod applications;
 mod environments;
 mod installations;
 mod releases;
-mod support;
+pub(crate) mod support;
 
 use axum::Router;
 use axum::middleware;

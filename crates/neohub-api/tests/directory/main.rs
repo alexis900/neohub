@@ -5,4 +5,5 @@
 mod access;
 mod applications;
 mod installations;
+mod services;
 mod support;

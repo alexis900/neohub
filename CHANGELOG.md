@@ -26,6 +26,10 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
   instancia, pertenencia estricta a aplicación y organización y ETag por `revision`;
   `neohub-services` añadido a la allowlist de módulos. El borrado de una instalación con
   instancias devuelve 409.
+- API CRUD de servicios e instancias (`/v1/services`, `/v1/services/{id}`, `/v1/instances`,
+  `/v1/instances/{id}`) con permisos `neohub.service.read`/`neohub.service.manage`, filtros por
+  aplicación, tipo, entorno y estado, paginación por cursor estable, ETag/`If-Match`, validación
+  de URL y pertenencia, y auditoría de cada mutación (`services.*.created|updated|deleted`).
 
 ### Changed
 
