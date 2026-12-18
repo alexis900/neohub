@@ -20,6 +20,12 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
 - Job periódico de limpieza de sesiones caducadas y `login_requests` expiradas
   (`IdentityService::purge_expired`/`spawn_cleanup`), iniciado por `neohub-server` cada 15 minutos;
   las sesiones activas y las revocadas aún vigentes no se borran.
+- Modelo de servicios e instancias (`crates/neohub-services`, migración `0004_services.sql`):
+  tablas `services` y `service_instances`, `kind` cerrado (`api`, `web`, `worker`, `oidc`,
+  `proxy`), `capabilities` validadas (`health`, `meta`, `openapi`, `catalog`), URL solo en la
+  instancia, pertenencia estricta a aplicación y organización y ETag por `revision`;
+  `neohub-services` añadido a la allowlist de módulos. El borrado de una instalación con
+  instancias devuelve 409.
 
 ### Changed
 

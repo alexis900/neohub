@@ -7,6 +7,7 @@
 neohub-core = []
 neohub-audit = ["neohub-core"]
 neohub-directory = ["neohub-core"]
+neohub-services = ["neohub-core"]
 neohub-identity = ["neohub-core"]
-neohub-api = ["neohub-core", "neohub-audit", "neohub-directory", "neohub-identity"]
+neohub-api = ["neohub-core", "neohub-audit", "neohub-directory", "neohub-identity", "neohub-services"]
 neohub-server = ["neohub-core", "neohub-api", "neohub-audit", "neohub-directory", "neohub-identity"]

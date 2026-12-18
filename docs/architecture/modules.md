@@ -8,7 +8,7 @@ Un solo binario con módulos que no se saltan su frontera. La allowlist se verif
 | `neohub-core` | Tipos base, errores, configuración, IDs, reloj, cifrado, cliente HTTP con política SSRF | — |
 | `neohub-identity` | Orquestación de login, tablas `login_requests`/`hub_sessions`, revalidación, guard `neohub.*` y ámbito; OIDC, criptografía, cookies y CSRF delegados en NeoSDK | core, NeoSDK (`neoid` + `session`) |
 | `neohub-directory` | Aplicaciones, releases, entornos e instalaciones; validación, estado `installed` derivado y persistencia SQL | core |
-| `neohub-services` | Servicios, instancias, capacidades | core |
+| `neohub-services` | Servicios, instancias, capacidades y persistencia SQL | core |
 | `neohub-health` | Motor de sondas, programador, resultados y retención | core |
 | `neohub-integrations` | Contratos de integración y secretos cifrados | core |
 | `neohub-audit` | Registro append-only y cadena de integridad | core |

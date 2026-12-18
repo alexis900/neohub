@@ -1006,6 +1006,7 @@ dependencies = [
  "neohub-core",
  "neohub-directory",
  "neohub-identity",
+ "neohub-services",
  "serde",
  "serde_json",
  "sha2",
@@ -1082,6 +1083,20 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "neohub-services"
+version = "0.2.1"
+dependencies = [
+ "neohub-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "url",
+ "uuid",
 ]
 
 [[package]]

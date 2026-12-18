@@ -49,6 +49,7 @@ neohub-core = { path = "crates/neohub-core" }
 neohub-directory = { path = "crates/neohub-directory" }
 neohub-identity = { path = "crates/neohub-identity" }
 neohub-server = { path = "crates/neohub-server" }
+neohub-services = { path = "crates/neohub-services" }
 neosdk = { git = "https://github.com/alexis900/NeoSDK.git", tag = "v0.3.1", features = ["neoid", "session"] }
 
 [workspace.lints.rust]

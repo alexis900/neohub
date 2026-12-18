@@ -12,6 +12,7 @@ neohub-audit.workspace = true
 neohub-core.workspace = true
 neohub-directory.workspace = true
 neohub-identity.workspace = true
+neohub-services.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true

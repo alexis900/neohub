@@ -41,14 +41,28 @@ installations           id, application_id, environment_id, organization_ref, ba
 ## Servicios
 
 ```text
-services                id, application_id, key, kind, name, description, capabilities jsonb
+services                id, application_id, key, kind, name, description, capabilities jsonb,
+                        revision, created_at, updated_at
 service_instances       id, service_id, installation_id, base_url, status,
-                        version_detected, last_seen_at, labels text[]
+                        version_detected, last_seen_at, labels text[],
+                        revision, created_at, updated_at
 ```
 
 - `kind`: `api`, `web`, `worker`, `oidc`, `proxy`.
 - `capabilities`: lista documentada de cadenas (`health`, `meta`, `openapi`, `catalog`). No se
-  infiere: la declara el operador y se contrasta con la sonda.
+  infiere: la declara el operador y se contrasta con la sonda. Un valor desconocido se rechaza en
+  validación y en `CHECK` de PostgreSQL.
+- `key` es única por aplicación (`^[a-z][a-z0-9-]{0,62}$`); borrar una aplicación elimina sus
+  servicios en cascada y borrar un servicio elimina sus instancias.
+- **URL única en la instancia:** el servicio no tiene URL; `service_instances.base_url` es el
+  endpoint concreto de esa instancia y la instalación conserva la URL base de la aplicación. No
+  se duplica el campo en `services`.
+- Una instancia pertenece a una instalación de la misma aplicación (trigger
+  `service_instances_match_application`) y del ámbito `organization_ref` de la sesión. La
+  instalación usa `ON DELETE RESTRICT` para no perder instancias por accidente.
+- `revision` lo incrementa `directory_touch_revision` en cada `UPDATE` y alimenta `ETag`/`If-Match`.
+- `last_seen_at` y `version_detected` los actualizará el motor de sondas; de momento se pueden
+  declarar al crear o actualizar la instancia.
 
 ## Salud
 
