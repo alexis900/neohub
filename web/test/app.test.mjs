@@ -14,6 +14,8 @@ let I18nProvider;
 let ApplicationsPage;
 let ApplicationsTable;
 let ApplicationDetailView;
+let ApplicationDetailPage;
+let ApplicationFormPage;
 let App;
 let LoginScreen;
 let WorkspaceHeader;
@@ -26,6 +28,7 @@ let applicationIdFromHash;
 let routeFromHash;
 let httpClient;
 let mockClient;
+let ApiError;
 let es;
 let en;
 
@@ -125,7 +128,12 @@ before(async () => {
   ({ ApplicationsPage, ApplicationsTable } = await server.ssrLoadModule(
     './src/applications/List.tsx',
   ));
-  ({ ApplicationDetailView } = await server.ssrLoadModule('./src/applications/Detail.tsx'));
+  ({ ApplicationDetailView, ApplicationDetailPage } = await server.ssrLoadModule(
+    './src/applications/Detail.tsx',
+  ));
+  ({ ApplicationFormPage } = await server.ssrLoadModule(
+    './src/applications/ApplicationFormPage.tsx',
+  ));
   ({ App } = await server.ssrLoadModule('./src/App.tsx'));
   ({ LoginScreen } = await server.ssrLoadModule('./src/auth/LoginScreen.tsx'));
   ({ WorkspaceHeader } = await server.ssrLoadModule('./src/layout/WorkspaceHeader.tsx'));
@@ -141,6 +149,7 @@ before(async () => {
   ({ applicationIdFromHash, routeFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
   ({ httpClient } = await server.ssrLoadModule('./src/api/http.ts'));
   ({ mockClient } = await server.ssrLoadModule('./src/api/mock.ts'));
+  ({ ApiError } = await server.ssrLoadModule('./src/api/types.ts'));
   ({ es } = await server.ssrLoadModule('./src/locales/es.ts'));
   ({ en } = await server.ssrLoadModule('./src/locales/en.ts'));
 });
@@ -346,6 +355,27 @@ describe('applications list', () => {
     assert.match(markup, /All statuses/);
     assert.match(markup, /Label/);
   });
+
+  it('offers application creation only with manage permission', () => {
+    const manager = render(
+      React.createElement(ApplicationsPage, {
+        client: mockClient,
+        neoidUrl: 'https://neoid.example',
+        canManage: true,
+      }),
+    );
+    assert.match(manager, /Nueva aplicación/);
+    assert.match(manager, /href="#\/applications\/new"/);
+
+    const reader = render(
+      React.createElement(ApplicationsPage, {
+        client: mockClient,
+        neoidUrl: 'https://neoid.example',
+      }),
+    );
+    assert.doesNotMatch(reader, /Nueva aplicación/);
+    assert.doesNotMatch(reader, /applications\/new/);
+  });
 });
 
 describe('application detail', () => {
@@ -407,6 +437,370 @@ describe('application detail', () => {
     );
     assert.match(error, /No se pudo cargar la aplicación/);
     assert.match(error, /La aplicación no existe o no está disponible/);
+  });
+});
+
+describe('application CRUD', () => {
+  it('shows edit and delete actions only with manage permission', () => {
+    const manager = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        canManageApplications: true,
+        onDelete: () => {},
+      }),
+    );
+    assert.match(manager, /Editar/);
+    assert.match(manager, /Eliminar/);
+    assert.match(
+      manager,
+      /href="#\/applications\/01900000-0000-7000-8000-000000000001\/edit"/,
+    );
+
+    const reader = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+      }),
+    );
+    assert.doesNotMatch(reader, /Editar/);
+    assert.doesNotMatch(reader, /Eliminar/);
+    assert.doesNotMatch(reader, /\/edit"/);
+  });
+
+  it('renders the create and edit form labels in both languages', () => {
+    const create = render(
+      React.createElement(ApplicationFormPage, {
+        client: mockClient,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    assert.match(create, /Nueva aplicación/);
+    assert.match(create, /Slug/);
+    assert.match(create, /Aplicación en NeoID/);
+    assert.match(create, /Crear aplicación/);
+    assert.match(create, /Volver a aplicaciones/);
+    assert.match(create, /href="#\/"/);
+
+    const editLoading = render(
+      React.createElement(ApplicationFormPage, {
+        client: mockClient,
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    assert.match(editLoading, /Editar aplicación/);
+    assert.match(editLoading, /Cargando aplicación/);
+
+    const english = render(
+      React.createElement(ApplicationFormPage, {
+        client: mockClient,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+      'en',
+    );
+    assert.match(english, /New application/);
+    assert.match(english, /Create application/);
+    assert.match(english, /Back to applications/);
+  });
+
+  it('creates an application with the form payload', async () => {
+    let created = null;
+    let doneId = null;
+    const client = {
+      createApplication: async (input) => {
+        created = input;
+        return { id: 'created-app', ...input };
+      },
+    };
+    const view = await mount(
+      React.createElement(ApplicationFormPage, {
+        client,
+        onDone: (id) => {
+          doneId = id;
+        },
+        onCancel: () => {},
+      }),
+    );
+    try {
+      const setValue = (labelText, value) => {
+        const label = Array.from(view.document.querySelectorAll('label')).find(
+          (item) => item.textContent.startsWith(labelText),
+        );
+        assert.ok(label, `label ${labelText}`);
+        const control = view.document.getElementById(label.getAttribute('for'));
+        assert.ok(control, `control ${labelText}`);
+        const prototype =
+          control.tagName === 'TEXTAREA'
+            ? view.dom.window.HTMLTextAreaElement.prototype
+            : view.dom.window.HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(prototype, 'value').set.call(control, value);
+        control.dispatchEvent(new view.dom.window.Event('input', { bubbles: true }));
+      };
+      setValue('Slug', 'neodns');
+      setValue('Nombre', 'NeoDNS');
+      setValue('Resumen', 'DNS interno');
+      setValue('Etiquetas', 'backend, identity');
+      const form = view.document.querySelector('form');
+      await React.act(async () => {
+        form.dispatchEvent(
+          new view.dom.window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+      await view.flush();
+      assert.deepEqual(created, {
+        slug: 'neodns',
+        name: 'NeoDNS',
+        summary: 'DNS interno',
+        description_md: '',
+        status: 'draft',
+        homepage_url: '',
+        docs_url: '',
+        icon_url: '',
+        neoid_application_slug: '',
+        distribution_package: '',
+        labels: ['backend', 'identity'],
+      });
+      assert.equal(doneId, 'created-app');
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('edits an application with the loaded revision and reports stale revisions', async () => {
+    let updateCall = null;
+    let doneId = null;
+    const client = {
+      getApplication: async () => ({ ...detail, revision: '"2"' }),
+      updateApplication: async (id, revision, input) => {
+        updateCall = { id, revision, input };
+        return { ...detail, ...input };
+      },
+    };
+    const view = await mount(
+      React.createElement(ApplicationFormPage, {
+        client,
+        applicationId: detail.id,
+        onDone: (id) => {
+          doneId = id;
+        },
+        onCancel: () => {},
+      }),
+    );
+    try {
+      const nameLabel = Array.from(view.document.querySelectorAll('label')).find(
+        (item) => item.textContent.startsWith('Nombre'),
+      );
+      const nameInput = view.document.getElementById(nameLabel.getAttribute('for'));
+      assert.equal(nameInput.value, 'NeoID');
+      const slugLabel = Array.from(view.document.querySelectorAll('label')).find(
+        (item) => item.textContent.startsWith('Slug'),
+      );
+      const slugInput = view.document.getElementById(slugLabel.getAttribute('for'));
+      assert.equal(slugInput.readOnly, true);
+      assert.match(view.document.body.textContent, /El slug es inmutable/);
+      Object.getOwnPropertyDescriptor(
+        view.dom.window.HTMLInputElement.prototype,
+        'value',
+      ).set.call(nameInput, 'NeoID actualizado');
+      nameInput.dispatchEvent(new view.dom.window.Event('input', { bubbles: true }));
+      const form = view.document.querySelector('form');
+      await React.act(async () => {
+        form.dispatchEvent(
+          new view.dom.window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+      await view.flush();
+      assert.equal(updateCall.id, detail.id);
+      assert.equal(updateCall.revision, '"2"');
+      assert.equal(updateCall.input.name, 'NeoID actualizado');
+      assert.equal(updateCall.input.slug, undefined);
+      assert.equal(doneId, detail.id);
+    } finally {
+      await view.unmount();
+    }
+
+    const staleClient = {
+      getApplication: async () => ({ ...detail, revision: '"2"' }),
+      updateApplication: async () => {
+        throw new ApiError(412, 'urn:neohub:precondition-failed');
+      },
+    };
+    const stale = await mount(
+      React.createElement(ApplicationFormPage, {
+        client: staleClient,
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    try {
+      const form = stale.document.querySelector('form');
+      await React.act(async () => {
+        form.dispatchEvent(
+          new stale.dom.window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+      await stale.flush();
+      assert.match(
+        stale.document.body.textContent,
+        /La aplicación cambió mientras la editabas/,
+      );
+    } finally {
+      await stale.unmount();
+    }
+  });
+
+  it('confirms deletion with If-Match and explains step-up denial', async () => {
+    const deleteCalls = [];
+    const client = {
+      getApplication: async () => ({ ...detail, revision: '"3"' }),
+      listServices: async () => ({ items: [], next_cursor: null }),
+      listInstances: async () => ({ items: [], next_cursor: null }),
+      deleteApplication: async (id, revision) => {
+        deleteCalls.push([id, revision]);
+      },
+    };
+    const view = await mount(
+      React.createElement(ApplicationDetailPage, {
+        client,
+        id: detail.id,
+        neoidUrl: 'https://neoid.example',
+        canReadServices: false,
+        canManageApplications: true,
+      }),
+    );
+    try {
+      const dialogProto = view.dom.window.HTMLDialogElement?.prototype;
+      if (dialogProto) {
+        dialogProto.showModal = function showModal() {
+          this.setAttribute('open', '');
+        };
+        dialogProto.close = function close() {
+          this.removeAttribute('open');
+        };
+      }
+      const deleteButton = Array.from(view.document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Eliminar',
+      );
+      assert.ok(deleteButton);
+      await view.click(deleteButton);
+      assert.match(view.document.body.textContent, /Esta acción no se puede deshacer/);
+      const confirmButton = Array.from(view.document.querySelectorAll('dialog button')).find(
+        (button) => button.textContent === 'Eliminar',
+      );
+      assert.ok(confirmButton);
+      await React.act(async () => {
+        confirmButton.dispatchEvent(
+          new view.dom.window.MouseEvent('click', { bubbles: true }),
+        );
+      });
+      await view.flush();
+      assert.deepEqual(deleteCalls, [[detail.id, '"3"']]);
+    } finally {
+      await view.unmount();
+    }
+
+    const deniedClient = {
+      getApplication: async () => ({ ...detail, revision: '"3"' }),
+      listServices: async () => ({ items: [], next_cursor: null }),
+      listInstances: async () => ({ items: [], next_cursor: null }),
+      deleteApplication: async () => {
+        throw new ApiError(403, 'urn:neohub:step-up-required');
+      },
+    };
+    const denied = await mount(
+      React.createElement(ApplicationDetailPage, {
+        client: deniedClient,
+        id: detail.id,
+        neoidUrl: 'https://neoid.example',
+        canReadServices: false,
+        canManageApplications: true,
+      }),
+    );
+    try {
+      const dialogProto = denied.dom.window.HTMLDialogElement?.prototype;
+      if (dialogProto) {
+        dialogProto.showModal = function showModal() {
+          this.setAttribute('open', '');
+        };
+        dialogProto.close = function close() {
+          this.removeAttribute('open');
+        };
+      }
+      const deleteButton = Array.from(denied.document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Eliminar',
+      );
+      await denied.click(deleteButton);
+      const confirmButton = Array.from(denied.document.querySelectorAll('dialog button')).find(
+        (button) => button.textContent === 'Eliminar',
+      );
+      await React.act(async () => {
+        confirmButton.dispatchEvent(
+          new denied.dom.window.MouseEvent('click', { bubbles: true }),
+        );
+      });
+      await denied.flush();
+      assert.match(denied.document.body.textContent, /segundo factor/);
+    } finally {
+      await denied.unmount();
+    }
+  });
+
+  it('uses If-Match and CSRF for application writes and keeps the ETag on detail', async () => {
+    const previousFetch = globalThis.fetch;
+    const previousDocument = globalThis.document;
+    const calls = [];
+    globalThis.document = { cookie: '__Host-neohub_csrf=csrf-123' };
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init });
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      if (init?.method === 'POST' || init?.method === 'PUT') {
+        return new Response(JSON.stringify({ id: 'app-1', slug: 'neodns', name: 'NeoDNS' }), {
+          status: init.method === 'POST' ? 201 : 200,
+          headers: { 'Content-Type': 'application/json', ETag: '"4"' },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          id: 'app-1',
+          slug: 'neodns',
+          name: 'NeoDNS',
+          releases: [],
+          installations: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json', ETag: '"4"' } },
+      );
+    };
+    try {
+      const fetched = await httpClient.getApplication('app-1');
+      assert.equal(fetched.revision, '"4"');
+      await httpClient.createApplication({ slug: 'neodns', name: 'NeoDNS' });
+      await httpClient.updateApplication('app-1', '"4"', { name: 'NeoDNS 2' });
+      await httpClient.deleteApplication('app-1', '"4"');
+      assert.equal(calls[0].url, '/v1/applications/app-1');
+      assert.equal(calls[1].url, '/v1/applications');
+      assert.equal(calls[1].init.method, 'POST');
+      assert.equal(calls[1].init.headers['X-CSRF-Token'], 'csrf-123');
+      assert.equal(calls[2].init.method, 'PUT');
+      assert.equal(calls[2].init.headers['If-Match'], '"4"');
+      assert.equal(calls[2].init.headers['X-CSRF-Token'], 'csrf-123');
+      assert.deepEqual(JSON.parse(calls[2].init.body), { name: 'NeoDNS 2' });
+      assert.equal(calls[3].init.method, 'DELETE');
+      assert.equal(calls[3].init.headers['If-Match'], '"4"');
+      assert.equal(calls[3].init.headers['X-CSRF-Token'], 'csrf-123');
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousDocument === undefined) delete globalThis.document;
+      else globalThis.document = previousDocument;
+    }
   });
 });
 
@@ -809,6 +1203,12 @@ describe('app routing and shell', () => {
       applicationIdFromHash('#/applications/01900000-0000-7000-8000-000000000001/services/new'),
       null,
     );
+    assert.deepEqual(routeFromHash('#/applications/new'), { name: 'new-application' });
+    assert.deepEqual(routeFromHash('#/applications/new/'), { name: 'new-application' });
+    assert.deepEqual(
+      routeFromHash('#/applications/01900000-0000-7000-8000-000000000001/edit'),
+      { name: 'edit-application', id: '01900000-0000-7000-8000-000000000001' },
+    );
   });
 
   it('renders the session loading state', () => {
@@ -1087,6 +1487,16 @@ describe('accessibility and keyboard', () => {
     );
     const serviceFormViolations = await axeViolations(serviceFormMarkup);
     assert.equal(serviceFormViolations.length, 0, serviceFormViolations.join('\n'));
+
+    const applicationFormMarkup = render(
+      React.createElement(ApplicationFormPage, {
+        client: mockClient,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    const applicationFormViolations = await axeViolations(applicationFormMarkup);
+    assert.equal(applicationFormViolations.length, 0, applicationFormViolations.join('\n'));
   });
 
   it('uses native focusable controls and labelled filters', () => {

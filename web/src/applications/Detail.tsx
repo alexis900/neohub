@@ -4,6 +4,7 @@ import {
   Breadcrumb,
   Button,
   Card,
+  ConfirmDialog,
   DescriptionList,
   EmptyState,
   LoadingState,
@@ -22,6 +23,7 @@ import type {
   ServiceInstance,
 } from '../api/types.js';
 import { useI18n } from '../i18n.js';
+import { applicationErrorKey } from './errors.js';
 import { neoidConsoleUrl } from './links.js';
 import { ServicesSection } from './ServicesSection.js';
 import { InstallationStatusBadge, StatusBadge } from './StatusBadge.js';
@@ -69,6 +71,8 @@ export function ApplicationDetailView({
   canReadServices = true,
   canManageServices = false,
   onRetryServices,
+  canManageApplications = false,
+  onDelete,
 }: DetailState & {
   neoidUrl: string;
   onRetry?: () => void;
@@ -79,6 +83,8 @@ export function ApplicationDetailView({
   canReadServices?: boolean;
   canManageServices?: boolean;
   onRetryServices?: () => void;
+  canManageApplications?: boolean;
+  onDelete?: () => void;
 }) {
   const { t, locale } = useI18n();
   if (loading && !detail) {
@@ -263,6 +269,14 @@ export function ApplicationDetailView({
         actions={
           <div className="neo-detail-actions">
             <a href="#/">{t('detail.back')}</a>
+            {canManageApplications ? (
+              <a href={`#/applications/${detail.id}/edit`}>{t('applications.edit')}</a>
+            ) : null}
+            {canManageApplications && onDelete ? (
+              <Button variant="tertiary" onClick={onDelete}>
+                {t('applications.delete')}
+              </Button>
+            ) : null}
             <ExternalLink href={consoleUrl}>{t('detail.links.neoid-roles')}</ExternalLink>
           </div>
         }
@@ -331,21 +345,45 @@ export function ApplicationDetailPage({
   initialDetail,
   canReadServices = true,
   canManageServices = false,
+  canManageApplications = false,
 }: {
-  client: Pick<ApiClient, 'getApplication' | 'listServices' | 'listInstances'>;
+  client: Pick<
+    ApiClient,
+    'getApplication' | 'deleteApplication' | 'listServices' | 'listInstances'
+  >;
   id: string;
   neoidUrl: string;
   /** Optional preloaded detail for server rendering and tests. */
   initialDetail?: ApplicationDetail;
   canReadServices?: boolean;
   canManageServices?: boolean;
+  canManageApplications?: boolean;
 }) {
+  const { t } = useI18n();
   const [state, setState] = useState<DetailState>({
     detail: initialDetail ?? null,
     loading: !initialDetail,
     error: false,
   });
   const [reload, setReload] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function confirmDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await client.deleteApplication(id, state.detail?.revision ?? '');
+      setConfirmOpen(false);
+      window.location.hash = '#/';
+    } catch (error) {
+      setDeleteError(applicationErrorKey(error, 'delete'));
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [servicesState, setServicesState] = useState<ServicesState>({
     services: null,
     instances: null,
@@ -408,17 +446,51 @@ export function ApplicationDetailPage({
   }, [client, id, canReadServices, servicesReload]);
 
   return (
-    <ApplicationDetailView
-      {...state}
-      neoidUrl={neoidUrl}
-      onRetry={() => setReload((value) => value + 1)}
-      services={servicesState.services}
-      instances={servicesState.instances}
-      servicesLoading={servicesState.loading}
-      servicesError={servicesState.error}
-      canReadServices={canReadServices}
-      canManageServices={canManageServices}
-      onRetryServices={() => setServicesReload((value) => value + 1)}
-    />
+    <>
+      <ApplicationDetailView
+        {...state}
+        neoidUrl={neoidUrl}
+        onRetry={() => setReload((value) => value + 1)}
+        services={servicesState.services}
+        instances={servicesState.instances}
+        servicesLoading={servicesState.loading}
+        servicesError={servicesState.error}
+        canReadServices={canReadServices}
+        canManageServices={canManageServices}
+        onRetryServices={() => setServicesReload((value) => value + 1)}
+        canManageApplications={canManageApplications}
+        onDelete={
+          canManageApplications
+            ? () => {
+                setDeleteError(null);
+                setConfirmOpen(true);
+              }
+            : undefined
+        }
+      />
+      {canManageApplications ? (
+        <ConfirmDialog
+          open={confirmOpen}
+          title={t('applications.delete.confirm-title')}
+          closeLabel={t('action.cancel')}
+          confirmLabel={t('applications.delete')}
+          cancelLabel={t('action.cancel')}
+          onConfirm={() => void confirmDelete()}
+          onClose={() => setConfirmOpen(false)}
+          pending={deleting}
+          pendingLabel={t('applications.delete.pending')}
+          tone="danger"
+        >
+          <Stack gap={3}>
+            <p>{t('applications.delete.confirm-description')}</p>
+            {deleteError ? (
+              <Alert tone="error" title={t('application-delete.error.title')}>
+                {t(deleteError)}
+              </Alert>
+            ) : null}
+          </Stack>
+        </ConfirmDialog>
+      ) : null}
+    </>
   );
 }

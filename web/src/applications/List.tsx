@@ -147,10 +147,12 @@ export function ApplicationsTable({
 export function ApplicationsPage({
   client,
   neoidUrl,
+  canManage = false,
   initialPage,
 }: {
   client: Pick<ApiClient, 'listApplications'>;
   neoidUrl: string;
+  canManage?: boolean;
   /** Optional preloaded page for server rendering and tests. */
   initialPage?: Page<Application>;
 }) {
@@ -236,6 +238,11 @@ export function ApplicationsPage({
       <PageHeader
         title={t('applications.title')}
         description={t('applications.description')}
+        actions={
+          canManage ? (
+            <a href="#/applications/new">{t('applications.new')}</a>
+          ) : undefined
+        }
       />
       <form className="neo-search" onSubmit={applyFilters}>
         <Stack gap={2}>
