@@ -19,6 +19,8 @@ let LoginScreen;
 let WorkspaceHeader;
 let WorkspaceSidebar;
 let AccountView;
+let ServiceFormPage;
+let InstanceFormPage;
 let ThemeProvider;
 let applicationIdFromHash;
 let routeFromHash;
@@ -61,12 +63,20 @@ async function mount(element, locale = 'es', theme = 'light') {
       ),
     );
   });
+  await React.act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   return {
     dom,
     document: dom.window.document,
     async click(target) {
       await React.act(async () => {
         target.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+      });
+    },
+    async flush() {
+      await React.act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
       });
     },
     async unmount() {
@@ -121,6 +131,12 @@ before(async () => {
   ({ WorkspaceHeader } = await server.ssrLoadModule('./src/layout/WorkspaceHeader.tsx'));
   ({ WorkspaceSidebar } = await server.ssrLoadModule('./src/layout/WorkspaceSidebar.tsx'));
   ({ AccountView } = await server.ssrLoadModule('./src/account/AccountView.tsx'));
+  ({ ServiceFormPage } = await server.ssrLoadModule(
+    './src/services/ServiceFormPage.tsx',
+  ));
+  ({ InstanceFormPage } = await server.ssrLoadModule(
+    './src/services/InstanceFormPage.tsx',
+  ));
   ({ ThemeProvider } = await server.ssrLoadModule('./src/theme/ThemeProvider.tsx'));
   ({ applicationIdFromHash, routeFromHash } = await server.ssrLoadModule('./src/app/routing.ts'));
   ({ httpClient } = await server.ssrLoadModule('./src/api/http.ts'));
@@ -180,12 +196,63 @@ const detail = {
   ],
 };
 
+const services = [
+  {
+    id: 'svc-1',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    application_slug: 'neoid',
+    key: 'oidc',
+    kind: 'oidc',
+    name: 'NeoID OIDC',
+    description: 'Proveedor OpenID Connect.',
+    capabilities: ['health', 'openapi'],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-15T10:30:00Z',
+  },
+  {
+    id: 'svc-2',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    application_slug: 'neoid',
+    key: 'worker',
+    kind: 'worker',
+    name: 'Notificaciones',
+    description: 'Trabajador de correo.',
+    capabilities: ['health'],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-15T10:30:00Z',
+  },
+];
+
+const instances = [
+  {
+    id: 'svc-inst-1',
+    service_id: 'svc-1',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    installation_id: 'inst-1',
+    environment_id: 'env-1',
+    environment_key: 'homelab',
+    environment_name: 'Homelab',
+    base_url: 'https://oidc.neoid.home.arpa',
+    status: 'active',
+    version_detected: '0.5.0',
+    last_seen_at: '2026-12-15T11:05:00Z',
+    labels: ['identity', 'backend'],
+    created_at: '2026-12-15T11:00:00Z',
+    updated_at: '2026-12-15T11:05:00Z',
+  },
+];
+
 const session = {
   subject: 'user-1',
   name: 'Ada Lovelace',
   email: 'ada@example.test',
   organization: { id: 'org-homelab', slug: 'homelab' },
-  permissions: ['neohub.app.read', 'neohub.app.manage'],
+  permissions: [
+    'neohub.app.read',
+    'neohub.app.manage',
+    'neohub.service.read',
+    'neohub.service.manage',
+  ],
   aal: 2,
   amr: ['pwd', 'otp'],
   auth_time: 0,
@@ -343,6 +410,364 @@ describe('application detail', () => {
   });
 });
 
+describe('application services', () => {
+  it('renders services, capabilities, environments and detected versions', () => {
+    const markup = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services,
+        instances,
+        canManageServices: true,
+      }),
+    );
+    assert.match(markup, /Servicios e instancias/);
+    assert.match(markup, /NeoID OIDC/);
+    assert.match(markup, /Notificaciones/);
+    assert.match(markup, /OpenAPI/);
+    assert.match(markup, /Salud/);
+    assert.match(markup, /Homelab/);
+    assert.match(markup, /0\.5\.0/);
+    assert.match(markup, /https:\/\/oidc\.neoid\.home\.arpa/);
+    assert.match(markup, /Añadir servicio/);
+    assert.match(markup, /href="#\/applications\/01900000-0000-7000-8000-000000000001\/services\/new"/);
+    assert.match(
+      markup,
+      /href="#\/applications\/01900000-0000-7000-8000-000000000001\/instances\/new\?service=svc-1"/,
+    );
+    assert.match(markup, /Sin instancias/);
+    assert.match(
+      markup,
+      /href="#\/applications\/01900000-0000-7000-8000-000000000001\/instances\/new\?service=svc-2"/,
+    );
+
+    const english = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services,
+        instances,
+      }),
+      'en',
+    );
+    assert.match(english, /Services and instances/);
+    assert.match(english, /Detected version/);
+    assert.match(english, /No instances/);
+    assert.doesNotMatch(english, /Añadir servicio/);
+  });
+
+  it('hides service URLs without read permission and explains missing services', () => {
+    const forbidden = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services,
+        instances,
+        canReadServices: false,
+        canManageServices: true,
+      }),
+    );
+    assert.match(forbidden, /neohub\.service\.read/);
+    assert.doesNotMatch(forbidden, /https:\/\/oidc\.neoid\.home\.arpa/);
+    assert.doesNotMatch(forbidden, /NeoID OIDC/);
+    assert.doesNotMatch(forbidden, /Añadir servicio/);
+
+    const empty = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services: [],
+        instances: [],
+        canManageServices: true,
+      }),
+    );
+    assert.match(empty, /Sin servicios/);
+    assert.match(empty, /Añadir servicio/);
+    assert.match(empty, /services\/new/);
+
+    const error = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services: null,
+        instances: null,
+        servicesError: true,
+        onRetryServices: () => {},
+      }),
+    );
+    assert.match(error, /No se pudieron cargar los servicios/);
+    assert.match(error, /role="alert"/);
+    assert.match(error, /Reintentar/);
+  });
+
+  it('renders the service and instance forms with translated labels', () => {
+    const serviceForm = render(
+      React.createElement(ServiceFormPage, {
+        client: mockClient,
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    assert.match(serviceForm, /Añadir servicio/);
+    assert.match(serviceForm, /Clave/);
+    assert.match(serviceForm, /Capacidades declaradas/);
+    assert.match(serviceForm, /OpenAPI/);
+    assert.match(serviceForm, /Crear servicio/);
+    assert.match(serviceForm, /Volver a la aplicación/);
+
+    const loading = render(
+      React.createElement(InstanceFormPage, {
+        client: mockClient,
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    assert.match(loading, /Añadir instancia/);
+    assert.match(loading, /Cargando datos del formulario/);
+  });
+
+  it('submits the service form and calls createService with the payload', async () => {
+    let created = null;
+    const client = {
+      createService: async (input) => {
+        created = input;
+        return { id: 'new-service', ...input };
+      },
+    };
+    let done = 0;
+    const view = await mount(
+      React.createElement(ServiceFormPage, {
+        client,
+        applicationId: detail.id,
+        onDone: () => {
+          done += 1;
+        },
+        onCancel: () => {},
+      }),
+    );
+    try {
+      const setValue = (labelText, value) => {
+        const label = Array.from(view.document.querySelectorAll('label')).find(
+          (item) => item.textContent.startsWith(labelText),
+        );
+        assert.ok(label, `label ${labelText}`);
+        const control = view.document.getElementById(label.getAttribute('for'));
+        assert.ok(control, `control ${labelText}`);
+        const prototype =
+          control.tagName === 'TEXTAREA'
+            ? view.dom.window.HTMLTextAreaElement.prototype
+            : view.dom.window.HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(prototype, 'value').set.call(control, value);
+        control.dispatchEvent(new view.dom.window.Event('input', { bubbles: true }));
+      };
+      setValue('Clave', 'api');
+      setValue('Nombre', 'API');
+      setValue('Descripción', 'API pública');
+      const form = view.document.querySelector('form');
+      await React.act(async () => {
+        form.dispatchEvent(
+          new view.dom.window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+      await view.flush();
+      assert.deepEqual(created, {
+        application_id: detail.id,
+        key: 'api',
+        kind: 'api',
+        name: 'API',
+        description: 'API pública',
+        capabilities: ['health'],
+      });
+      assert.equal(done, 1);
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('loads the instance form and calls createInstance with selected options', async () => {
+    let created = null;
+    let done = 0;
+    const client = {
+      getApplication: async () => detail,
+      listServices: async () => ({ items: services, next_cursor: null }),
+      createInstance: async (input) => {
+        created = input;
+        return { id: 'new-instance', ...input };
+      },
+    };
+    const view = await mount(
+      React.createElement(InstanceFormPage, {
+        client,
+        applicationId: detail.id,
+        initialServiceId: 'svc-1',
+        canManageServices: true,
+        onDone: () => {
+          done += 1;
+        },
+        onCancel: () => {},
+      }),
+    );
+    try {
+      await view.flush();
+      const selects = Array.from(view.document.querySelectorAll('select'));
+      assert.equal(selects.length, 3);
+      assert.equal(selects[0].value, 'svc-1');
+      const setSelect = (element, value) => {
+        Object.getOwnPropertyDescriptor(
+          view.dom.window.HTMLSelectElement.prototype,
+          'value',
+        ).set.call(element, value);
+        element.dispatchEvent(new view.dom.window.Event('change', { bubbles: true }));
+      };
+      setSelect(selects[1], detail.installations[0].id);
+      const urlLabel = Array.from(view.document.querySelectorAll('label')).find(
+        (item) => item.textContent.startsWith('URL de la instancia'),
+      );
+      const urlInput = view.document.getElementById(urlLabel.getAttribute('for'));
+      Object.getOwnPropertyDescriptor(
+        view.dom.window.HTMLInputElement.prototype,
+        'value',
+      ).set.call(urlInput, 'https://neoid.home.arpa');
+      urlInput.dispatchEvent(new view.dom.window.Event('input', { bubbles: true }));
+      const form = view.document.querySelector('form');
+      await React.act(async () => {
+        form.dispatchEvent(
+          new view.dom.window.Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+      await view.flush();
+      assert.deepEqual(created, {
+        service_id: 'svc-1',
+        installation_id: detail.installations[0].id,
+        base_url: 'https://neoid.home.arpa',
+        status: 'active',
+        version_detected: undefined,
+      });
+      assert.equal(done, 1);
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('explains missing services or installations in the instance form', async () => {
+    const noServices = render(
+      React.createElement(InstanceFormPage, {
+        client: {
+          getApplication: async () => detail,
+          listServices: async () => ({ items: [], next_cursor: null }),
+          createInstance: async () => {
+            throw new Error('unexpected');
+          },
+        },
+        applicationId: detail.id,
+        canManageServices: true,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    assert.match(noServices, /Cargando datos del formulario/);
+    const view = await mount(
+      React.createElement(InstanceFormPage, {
+        client: {
+          getApplication: async () => detail,
+          listServices: async () => ({ items: [], next_cursor: null }),
+          createInstance: async () => {
+            throw new Error('unexpected');
+          },
+        },
+        applicationId: detail.id,
+        canManageServices: true,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    try {
+      await view.flush();
+      assert.match(view.document.body.textContent, /Sin servicios/);
+      assert.ok(
+        view.document.querySelector(
+          'a[href="#/applications/01900000-0000-7000-8000-000000000001/services/new"]',
+        ),
+      );
+    } finally {
+      await view.unmount();
+    }
+    const viewNoInstallations = await mount(
+      React.createElement(InstanceFormPage, {
+        client: {
+          getApplication: async () => ({ ...detail, installations: [] }),
+          listServices: async () => ({ items: services, next_cursor: null }),
+          createInstance: async () => {
+            throw new Error('unexpected');
+          },
+        },
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    try {
+      await viewNoInstallations.flush();
+      assert.match(viewNoInstallations.document.body.textContent, /Sin instalaciones/);
+    } finally {
+      await viewNoInstallations.unmount();
+    }
+  });
+
+  it('posts service and instance creation as JSON with the CSRF token', async () => {
+    const previousFetch = globalThis.fetch;
+    const previousDocument = globalThis.document;
+    const calls = [];
+    globalThis.document = { cookie: '__Host-neohub_csrf=csrf-123' };
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ id: 'x' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    try {
+      await httpClient.createService({
+        application_id: detail.id,
+        key: 'api',
+        kind: 'api',
+        name: 'API',
+        capabilities: ['health'],
+      });
+      await httpClient.createInstance({
+        service_id: 'svc-1',
+        installation_id: 'inst-1',
+        base_url: 'https://neoid.home.arpa',
+      });
+      assert.equal(calls[0].url, '/v1/services');
+      assert.equal(calls[0].init.method, 'POST');
+      assert.equal(calls[0].init.headers['X-CSRF-Token'], 'csrf-123');
+      assert.equal(calls[0].init.credentials, 'include');
+      assert.deepEqual(JSON.parse(calls[0].init.body).key, 'api');
+      assert.equal(calls[1].url, '/v1/instances');
+      assert.equal(calls[1].init.method, 'POST');
+      assert.equal(calls[1].init.headers['X-CSRF-Token'], 'csrf-123');
+      assert.deepEqual(JSON.parse(calls[1].init.body).base_url, 'https://neoid.home.arpa');
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousDocument === undefined) delete globalThis.document;
+      else globalThis.document = previousDocument;
+    }
+  });
+});
+
 describe('app routing and shell', () => {
   it('parses application detail and account hashes', () => {
     assert.equal(
@@ -357,6 +782,32 @@ describe('app routing and shell', () => {
     assert.deepEqual(
       routeFromHash('#/applications/01900000-0000-7000-8000-000000000001'),
       { name: 'application', id: '01900000-0000-7000-8000-000000000001' },
+    );
+    assert.deepEqual(
+      routeFromHash('#/applications/01900000-0000-7000-8000-000000000001/services/new'),
+      { name: 'new-service', id: '01900000-0000-7000-8000-000000000001' },
+    );
+    assert.deepEqual(
+      routeFromHash(
+        '#/applications/01900000-0000-7000-8000-000000000001/instances/new?service=svc-1',
+      ),
+      {
+        name: 'new-instance',
+        id: '01900000-0000-7000-8000-000000000001',
+        serviceId: 'svc-1',
+      },
+    );
+    assert.deepEqual(
+      routeFromHash('#/applications/01900000-0000-7000-8000-000000000001/instances/new'),
+      {
+        name: 'new-instance',
+        id: '01900000-0000-7000-8000-000000000001',
+        serviceId: null,
+      },
+    );
+    assert.equal(
+      applicationIdFromHash('#/applications/01900000-0000-7000-8000-000000000001/services/new'),
+      null,
     );
   });
 
@@ -611,6 +1062,31 @@ describe('accessibility and keyboard', () => {
     );
     const accountViolations = await axeViolations(accountMarkup);
     assert.equal(accountViolations.length, 0, accountViolations.join('\n'));
+
+    const servicesMarkup = render(
+      React.createElement(ApplicationDetailView, {
+        detail,
+        loading: false,
+        error: false,
+        neoidUrl: 'https://neoid.example',
+        services,
+        instances,
+        canManageServices: true,
+      }),
+    );
+    const servicesViolations = await axeViolations(servicesMarkup);
+    assert.equal(servicesViolations.length, 0, servicesViolations.join('\n'));
+
+    const serviceFormMarkup = render(
+      React.createElement(ServiceFormPage, {
+        client: mockClient,
+        applicationId: detail.id,
+        onDone: () => {},
+        onCancel: () => {},
+      }),
+    );
+    const serviceFormViolations = await axeViolations(serviceFormMarkup);
+    assert.equal(serviceFormViolations.length, 0, serviceFormViolations.join('\n'));
   });
 
   it('uses native focusable controls and labelled filters', () => {

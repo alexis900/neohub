@@ -3,7 +3,13 @@ import type {
   Application,
   ApplicationDetail,
   ApplicationFilters,
+  InstanceFilters,
+  NewServiceInput,
+  NewServiceInstanceInput,
   Page,
+  Service,
+  ServiceFilters,
+  ServiceInstance,
   Session,
 } from './types.js';
 
@@ -76,12 +82,91 @@ const applications: ApplicationDetail[] = [
   },
 ];
 
+const services: Service[] = [
+  {
+    id: '01900000-0000-7000-8000-000000000401',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    application_slug: 'neoid',
+    key: 'oidc',
+    kind: 'oidc',
+    name: 'NeoID OIDC',
+    description: 'Proveedor OpenID Connect y API de administración.',
+    capabilities: ['health', 'meta', 'openapi'],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-15T10:30:00Z',
+  },
+  {
+    id: '01900000-0000-7000-8000-000000000402',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    application_slug: 'neoid',
+    key: 'console',
+    kind: 'web',
+    name: 'Consola NeoID',
+    description: 'Interfaz web de organizaciones y usuarios.',
+    capabilities: ['health', 'meta'],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-15T10:30:00Z',
+  },
+  {
+    id: '01900000-0000-7000-8000-000000000403',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    application_slug: 'neoid',
+    key: 'notifier',
+    kind: 'worker',
+    name: 'Notificaciones',
+    description: 'Trabajador de envío de correo.',
+    capabilities: ['health'],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-15T10:30:00Z',
+  },
+];
+
+const instances: ServiceInstance[] = [
+  {
+    id: '01900000-0000-7000-8000-000000000501',
+    service_id: '01900000-0000-7000-8000-000000000401',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    installation_id: '01900000-0000-7000-8000-000000000201',
+    environment_id: '01900000-0000-7000-8000-000000000301',
+    environment_key: 'homelab',
+    environment_name: 'Homelab',
+    base_url: 'https://neoid.home.arpa',
+    status: 'active',
+    version_detected: '0.5.0',
+    last_seen_at: '2026-12-15T11:05:00Z',
+    labels: ['identity', 'backend'],
+    created_at: '2026-12-15T11:00:00Z',
+    updated_at: '2026-12-15T11:05:00Z',
+  },
+  {
+    id: '01900000-0000-7000-8000-000000000502',
+    service_id: '01900000-0000-7000-8000-000000000402',
+    application_id: '01900000-0000-7000-8000-000000000001',
+    installation_id: '01900000-0000-7000-8000-000000000201',
+    environment_id: '01900000-0000-7000-8000-000000000301',
+    environment_key: 'homelab',
+    environment_name: 'Homelab',
+    base_url: 'https://neoid.home.arpa/app/',
+    status: 'active',
+    version_detected: '0.5.0',
+    last_seen_at: '2026-12-15T11:05:00Z',
+    labels: ['identity', 'frontend'],
+    created_at: '2026-12-15T11:00:00Z',
+    updated_at: '2026-12-15T11:05:00Z',
+  },
+];
+
 const session: Session = {
   subject: 'mock-user',
   name: 'Usuario de prueba',
   email: 'user@example.test',
   organization: { id: 'org-homelab', slug: 'homelab' },
-  permissions: ['neohub.app.read', 'neohub.app.manage'],
+  permissions: [
+    'neohub.app.read',
+    'neohub.app.manage',
+    'neohub.service.read',
+    'neohub.service.manage',
+  ],
   aal: 2,
   amr: ['pwd', 'otp'],
   auth_time: Math.floor(Date.now() / 1000),
@@ -119,5 +204,91 @@ export const mockClient: ApiClient = {
     const found = applications.find((item) => item.id === id || item.slug === id);
     if (!found) throw new Error('not found');
     return found;
+  },
+  async listServices(filters: ServiceFilters = {}) {
+    const page = services.filter((item) => {
+      if (filters.application_id && item.application_id !== filters.application_id) return false;
+      if (filters.kind && item.kind !== filters.kind) return false;
+      if (filters.environment) {
+        const hasEnvironment = instances.some(
+          (instance) =>
+            instance.service_id === item.id && instance.environment_key === filters.environment,
+        );
+        if (!hasEnvironment) return false;
+      }
+      if (filters.q) {
+        const needle = filters.q.toLowerCase();
+        const haystack = `${item.name} ${item.key} ${item.description}`.toLowerCase();
+        if (!haystack.includes(needle)) return false;
+      }
+      return true;
+    });
+    const limit = Math.min(Math.max(filters.limit ?? 50, 1), 100);
+    const start = filters.cursor ? Number.parseInt(filters.cursor, 10) || 0 : 0;
+    const items = page.slice(start, start + limit);
+    const next = start + limit < page.length ? String(start + limit) : null;
+    return { items, next_cursor: next } satisfies Page<Service>;
+  },
+  async listInstances(filters: InstanceFilters = {}) {
+    const page = instances.filter((item) => {
+      if (filters.application_id && item.application_id !== filters.application_id) return false;
+      if (filters.service_id && item.service_id !== filters.service_id) return false;
+      if (filters.environment && item.environment_key !== filters.environment) return false;
+      if (filters.environment_id && item.environment_id !== filters.environment_id) return false;
+      if (filters.status && item.status !== filters.status) return false;
+      if (filters.kind) {
+        const service = services.find((candidate) => candidate.id === item.service_id);
+        if (!service || service.kind !== filters.kind) return false;
+      }
+      return true;
+    });
+    const limit = Math.min(Math.max(filters.limit ?? 50, 1), 100);
+    const start = filters.cursor ? Number.parseInt(filters.cursor, 10) || 0 : 0;
+    const items = page.slice(start, start + limit);
+    const next = start + limit < page.length ? String(start + limit) : null;
+    return { items, next_cursor: next } satisfies Page<ServiceInstance>;
+  },
+  async createService(input: NewServiceInput) {
+    const application = applications.find((item) => item.id === input.application_id);
+    const now = new Date().toISOString();
+    const created: Service = {
+      id: `mock-service-${services.length + 1}`,
+      application_id: input.application_id,
+      application_slug: application?.slug ?? '',
+      key: input.key,
+      kind: input.kind,
+      name: input.name,
+      description: input.description ?? '',
+      capabilities: input.capabilities,
+      created_at: now,
+      updated_at: now,
+    };
+    services.push(created);
+    return created;
+  },
+  async createInstance(input: NewServiceInstanceInput) {
+    const service = services.find((item) => item.id === input.service_id);
+    const installation = applications
+      .flatMap((item) => item.installations)
+      .find((item) => item.id === input.installation_id);
+    const now = new Date().toISOString();
+    const created: ServiceInstance = {
+      id: `mock-instance-${instances.length + 1}`,
+      service_id: input.service_id,
+      application_id: service?.application_id ?? '',
+      installation_id: input.installation_id,
+      environment_id: installation?.environment_id ?? '',
+      environment_key: installation?.environment_key ?? '',
+      environment_name: installation?.environment_name ?? '',
+      base_url: input.base_url,
+      status: input.status ?? 'active',
+      version_detected: input.version_detected ?? null,
+      last_seen_at: null,
+      labels: input.labels ?? [],
+      created_at: now,
+      updated_at: now,
+    };
+    instances.push(created);
+    return created;
   },
 };

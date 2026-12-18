@@ -30,6 +30,12 @@ Todos los cambios relevantes de NeoHub se documentan aquí. El formato sigue
   `/v1/instances/{id}`) con permisos `neohub.service.read`/`neohub.service.manage`, filtros por
   aplicación, tipo, entorno y estado, paginación por cursor estable, ETag/`If-Match`, validación
   de URL y pertenencia, y auditoría de cada mutación (`services.*.created|updated|deleted`).
+- Sección de servicios e instancias en el detalle de aplicación: tipo, capacidades declaradas,
+  tabla de instancias con entorno, URL, estado, versión detectada y etiquetas; estados vacíos con
+  enlace al alta, error con reintento y aviso sin `neohub.service.read` (sin mostrar URLs). Altas
+  de servicio (`#/applications/{id}/services/new`) e instancia
+  (`#/applications/{id}/instances/new?service=…`) con `POST` y CSRF, catálogos ES/EN y pruebas de
+  interacción, axe y build.
 
 ### Changed
 
